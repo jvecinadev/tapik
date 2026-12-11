@@ -85,7 +85,7 @@ namespace Tapik.UI
             }
         }
 
-        Action Do(Action a) { return () => { a(); Refresh(); }; }
+        Action Do(Action a) { return () => { if (busy) return; a(); if (!busy) Refresh(); }; }
 
         // ========================== Refresh ==========================
 
@@ -377,8 +377,8 @@ namespace Tapik.UI
             if (!inCombat) { Toast(pot.Name + " can only be used during your turn in combat."); return; }
             selectedCard = null;
             if (pot.NeedsTarget && run.Combat.Alive.Count() > 1) { selectedPotion = selectedPotion == slot ? -1 : slot; return; }
-            run.UsePotion(slot, run.Combat.Alive.FirstOrDefault());
             selectedPotion = -1;
+            StartUsePotion(slot, run.Combat.Alive.FirstOrDefault());
         }
 
         // ========================== Boon ==========================
@@ -590,7 +590,9 @@ namespace Tapik.UI
             if (selectedCard != null && !c.Hand.Contains(selectedCard)) selectedCard = null;
             if (selectedPotion >= 0 && run.Potions[selectedPotion] == null) selectedPotion = -1;
             BeginTrack();
-            bool targeting = (selectedCard != null && selectedCard.Def.Target == TargetMode.Enemy) || selectedPotion >= 0;
+            views.Clear(); cardViews.Clear();
+            shakeRt = body; shakeHome = body.anchoredPosition;
+            bool targeting =(selectedCard != null && selectedCard.Def.Target == TargetMode.Enemy) || selectedPotion >= 0;
             var track = new List<KeyValuePair<Combatant, RectTransform>>();
 
             // ---- Battlefield ----
@@ -673,6 +675,8 @@ namespace Tapik.UI
                 var cv = CardView(hRow.transform, k, 195, 290, c.CostOf(k), playable, k == selectedCard, Do(() => ClickCard(k)));
                 ((RectTransform)cv.transform).pivot = new Vector2(0.5f, 0);
                 cv.GetComponent<CardHover>().Scale = 1.15f;
+                cardViews[k] = (RectTransform)cv.transform;
+                if (dealHand) StartCoroutine(DealIn((RectTransform)cv.transform, i));
                 if (i < 10)
                 {
                     var key = Label(cv.transform, (i == 9 ? 0 : i + 1).ToString(), 16, new Color(1, 1, 1, 0.45f));
@@ -684,6 +688,7 @@ namespace Tapik.UI
             // Floating numbers for HP / Kalasag changes since the last frame drawn.
             Canvas.ForceUpdateCanvases();
             foreach (var kv in track) TrackHp(kv.Key, kv.Value);
+            dealHand = false;
         }
 
         void PileButton(RectTransform parent, string pile, Sprite icon, int n, string tip, float ax, float ay)
@@ -697,7 +702,12 @@ namespace Tapik.UI
             Tip(b, tip + "\n<color=#8f8a86>Click to view.</color>");
         }
 
-        void EndTurnClick() { selectedCard = null; selectedPotion = -1; run.EndTurn(); }
+        void EndTurnClick()
+        {
+            if (busy || run.Combat == null || run.Combat.Pending != null) return;
+            selectedCard = null; selectedPotion = -1;
+            StartEndTurn();
+        }
 
         /// <summary>Portrait (or silhouette), HP bar, Kalasag and statuses. Returns the rect used for floating numbers.</summary>
         RectTransform BuildPlayerFigure(RectTransform slot)
@@ -708,15 +718,25 @@ namespace Tapik.UI
 
             var fig = MakeRect("Figure", col.transform); Size(fig, 300, 360);
             var inner = Stretch(MakeRect("Float", fig));   // the layout owns fig's position; bob the child instead
+            var act = Stretch(MakeRect("Act", inner));     // lunges, shakes and pops move this one
+            views[p] = new FighterView { Fig = fig, Act = act };
             var art = Art(run.Character.Id);
-            var glow = Box(inner, new Color(run.Character.R + 0.3f, run.Character.G + 0.3f, run.Character.B + 0.3f, 0.35f), "Aura"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
+            Color cc = new Color(run.Character.R, run.Character.G, run.Character.B);
+            var shadow = Box(fig, new Color(0, 0, 0, 0.55f), "Shadow"); shadow.sprite = Tex.Glow; shadow.raycastTarget = false;
+            Place(shadow.rectTransform, 0.5f, 0.02f, 300, 60);
+            shadow.transform.SetAsFirstSibling();
+            var glow = Box(act, new Color(cc.r + 0.3f, cc.g + 0.3f, cc.b + 0.3f, 0.35f), "Aura"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
             Place(glow.rectTransform, 0.5f, 0.5f, 420, 460);
+            AddPulse(glow, 0.06f, 0.35f, 1.6f);
             if (art != null)
             {
-                var holder = MakeRect("Art", inner); Place(holder, 0.5f, 0.5f, 230, 345);
+                var holder = MakeRect("Art", act); Place(holder, 0.5f, 0.5f, 230, 345);
+                var rim = RBox(holder, new Color(Mathf.Min(1, cc.r + 0.45f), Mathf.Min(1, cc.g + 0.45f), Mathf.Min(1, cc.b + 0.45f), 0.9f), "Rim", 1.2f);
+                Stretch(rim.rectTransform, -5, -5, -5, -5); rim.raycastTarget = false;
                 Stretch(ArtFrame(holder, art, Color.white).rectTransform);
             }
-            else Silhouette(inner, new Color(run.Character.R, run.Character.G, run.Character.B), new Color(1f, 0.9f, 0.6f), 1f, 0);
+            else Silhouette(act, cc, new Color(1f, 0.9f, 0.6f), 1f, 0);
+            Embers(act, new Color(Mathf.Min(1, cc.r + 0.5f), Mathf.Min(1, cc.g + 0.5f), Mathf.Min(1, cc.b + 0.4f)), 5, 260, 330, 11);
             AddDrift(inner, null, new Vector2(0, 4), 1.4f, 0, 0);
 
             var info = new List<string> { "<b>" + run.Character.Name + "</b>", "<color=#f2c75a>" + run.Character.Mechanic + ":</color> " + run.Character.MechanicText };
@@ -753,17 +773,17 @@ namespace Tapik.UI
 
             var fig = MakeRect("Figure", col.transform); Size(fig, 240, 250 * Mathf.Min(scale, 1.15f));
             var inner = Stretch(MakeRect("Float", fig));   // the layout owns fig's position; bob the child instead
+            var act = Stretch(MakeRect("Act", inner));     // lunges, shakes and pops move this one
+            views[e] = new FighterView { Fig = fig, Act = act };
             var art = Art(e.Def.Id);
-            if (art != null) { var h = MakeRect("Art", inner); Stretch(h, 10, 0, 10, 0); Stretch(ArtFrame(h, art, Color.white).rectTransform); }
-            else
-            {
-                int hash = 0; foreach (char ch in e.Def.Id) hash = hash * 31 + ch;
-                float hue = (Math.Abs(hash) % 100) / 100f;
-                Color body = Color.HSVToRGB(hue, 0.45f, 0.16f);
-                Color eyes = e.IsBoss ? new Color(1f, 0.2f, 0.2f) : e.Def.Kind == EnemyKind.Elite ? new Color(1f, 0.45f, 0.15f) : Color.HSVToRGB((hue + 0.15f) % 1, 0.6f, 1f);
-                Silhouette(inner, body, eyes, scale, hash);
-            }
-            AddDrift(inner, null, new Vector2(0, 7), 1.1f + Math.Abs(e.GetHashCode() % 10) * 0.05f, e.GetHashCode() % 6, 0);
+            var look = Icons.Creature(e.Def.Id);
+            var shadow = Box(fig, new Color(0, 0, 0, 0.6f), "Shadow"); shadow.sprite = Tex.Glow; shadow.raycastTarget = false;
+            Place(shadow.rectTransform, 0.5f, 0.03f, 260 * scale, 56);
+            shadow.transform.SetAsFirstSibling();
+            if (art != null) { var h = MakeRect("Art", act); Stretch(h, 10, 0, 10, 0); Stretch(ArtFrame(h, art, Color.white).rectTransform); }
+            else CreatureFigure(act, look, 270 * Mathf.Min(scale, 1.15f), e.Def.Kind != EnemyKind.Normal, e.GetHashCode());
+            bool floaty = look.Ghostly || e.Def.Id == "manananggal" || e.Def.Id == "wakwak" || e.Def.Id == "santelmo";
+            AddDrift(inner, null, new Vector2(floaty ? 4 : 0, floaty ? 14 : 5), 1.1f + Math.Abs(e.GetHashCode() % 10) * 0.05f, e.GetHashCode() % 6, 0);
             Tip(fig.gameObject.AddComponent<Image>(), "<b>" + e.Name + "</b>" + (e.Minion ? "  <color=#8f8a86>(minion)</color>" : ""));
             fig.GetComponent<Image>().color = new Color(0, 0, 0, 0);
 
@@ -866,13 +886,13 @@ namespace Tapik.UI
             if (selectedCard == k) { selectedCard = null; return; }
             if (k.Def.Target == TargetMode.Enemy && c.Alive.Count() > 1) { selectedCard = k; return; }
             selectedCard = null;
-            run.PlayCard(k, c.Alive.FirstOrDefault());
+            StartPlayCard(k, c.Alive.FirstOrDefault());
         }
 
         void ClickEnemy(Enemy e)
         {
-            if (selectedPotion >= 0) { run.UsePotion(selectedPotion, e); selectedPotion = -1; return; }
-            if (selectedCard != null) { var k = selectedCard; selectedCard = null; run.PlayCard(k, e); }
+            if (selectedPotion >= 0) { int slot = selectedPotion; selectedPotion = -1; StartUsePotion(slot, e); return; }
+            if (selectedCard != null) { var k = selectedCard; selectedCard = null; StartPlayCard(k, e); }
         }
 
         // ========================== Choice overlay ==========================
