@@ -111,7 +111,7 @@ namespace Tapik.UI
 
             if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect)
             {
-                paused = false; BuildMenuPage();
+                paused = false; BuildMenuPage(); Watermark(false, null);
                 Transition("menu:" + page, "", 1, 1);
                 fx.SetAsLastSibling(); return;
             }
@@ -136,6 +136,7 @@ namespace Tapik.UI
                 case Tapik.Core.Screen.Victory: BuildEnd(body, true); break;
             }
 
+            Watermark(true, body);
             int overlayFrom = root.childCount;
             if (!string.IsNullOrEmpty(run.Notice)) { Toast(run.Notice); run.Notice = null; }
 

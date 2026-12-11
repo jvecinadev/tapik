@@ -342,3 +342,25 @@ namespace Tapik.UI
         }
     }
 }
+
+namespace Tapik.UI
+{
+    public partial class TapikGame
+    {
+        public const string Studio = "Schrodinger's Code";
+
+        /// <summary>The studio mark: small, quiet, never clickable. On menus it sits in the bottom-right corner
+        /// with the version; in a run it sits bottom-centre behind the content, so it never covers a card or button.</summary>
+        void Watermark(bool inRun, Transform behind)
+        {
+            var t = Label(root, (inRun ? "" : "<b>") + Studio.ToUpperInvariant() + (inRun ? "" : "</b>  <color=#ffffff55>v" + Application.version + "</color>"),
+                inRun ? 15 : 17, new Color(0.92f, 0.86f, 0.76f, inRun ? 0.22f : 0.42f), inRun ? TextAnchor.LowerCenter : TextAnchor.LowerRight);
+            t.name = "Watermark";
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(inRun ? 0.5f : 1, 0); rt.pivot = new Vector2(inRun ? 0.5f : 1, 0);
+            rt.sizeDelta = new Vector2(520, 28); rt.anchoredPosition = inRun ? new Vector2(0, 6) : new Vector2(-26, 14);
+            t.gameObject.AddComponent<Shadow>().effectColor = new Color(0, 0, 0, 0.6f);
+            if (behind != null) rt.SetSiblingIndex(behind.GetSiblingIndex());
+        }
+    }
+}
