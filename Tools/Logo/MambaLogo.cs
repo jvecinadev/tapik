@@ -427,7 +427,7 @@ public static class MambaLogo
     }
 
     /// <summary>Spaced capitals between two thin rules, each ending in a small cross of diamonds.</summary>
-    static void Subtitle(Graphics g, string text, float cx, float cy, float size, float k)
+    static void Subtitle(Graphics g, string text, float cx, float cy, float size, float k, float lineLen = 230)
     {
         var t = TextPath(text, "Perpetua Titling MT", size, size * 0.32f, FontStyle.Regular);
         Center(t, cx, cy);
@@ -436,7 +436,7 @@ public static class MambaLogo
         using (var ink = new Pen(Ink, 4 * k) { LineJoin = LineJoin.Round }) g.DrawPath(ink, t);
         using (var fill = new LinearGradientBrush(new RectangleF(tb.X, tb.Y - 1, tb.Width, tb.Height + 2), Color.FromArgb(255, 186, 188, 196), Color.FromArgb(255, 110, 112, 122), 90f)) g.FillPath(fill, t);
 
-        float gap = 34 * k, len = 230 * k;
+        float gap = 34 * k, len = lineLen * k;
         for (int side = -1; side <= 1; side += 2)
         {
             float x0 = side < 0 ? tb.Left - gap : tb.Right + gap, x1 = x0 + side * len;
@@ -522,6 +522,20 @@ public static class MambaLogo
         }
     }
 
+    /// <summary>Wordmark only ("Tapik" and the subtitle, no arch) on transparent, for the main menu title.</summary>
+    public static void TitleOnly(string file, int W)
+    {
+        int H = (int)(W * 0.44f);
+        float k = W / 1400f;
+        using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb))
+        using (var g = Prep(bmp))
+        {
+            var wb = Wordmark(g, "Tapik", W / 2f, H * 0.4f, 430 * k, k);
+            Subtitle(g, "BALIK NG KADILIMAN", W / 2f, wb.Bottom + 70 * k, 56 * k, k, 120);
+            bmp.Save(file, ImageFormat.Png);
+        }
+    }
+
     public static Bitmap Portrait(string root)
     {
         var raw = LoadPortrait(root);
@@ -539,7 +553,7 @@ public static class MambaLogo
         Logo(p, Path.Combine(outDir, "tapik_logo_hero.png"), 2400, false);
         Logo(p, Path.Combine(outDir, "tapik_logo_hero_bg.png"), 2400, true);
         Icon(p, Path.Combine(outDir, "tapik_icon_hero.png"), 1024);
-        Logo(p, Path.Combine(root, @"Assets\Resources\Branding\tapik_logo.png"), 1600, false);
+        TitleOnly(Path.Combine(root, @"Assets\Resources\Branding\tapik_title.png"), 1400);
         p.Dispose();
         return outDir;
     }

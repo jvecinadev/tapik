@@ -220,6 +220,7 @@ namespace Tapik.UI
             if (run == null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && page != Page.MainMenu) { page = Page.MainMenu; Refresh(); }
+                else if (page == Page.MainMenu && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) { TapikAudio.Play("click"); page = Page.CharacterSelect; Refresh(); }
                 return;
             }
             if (busy) return;
@@ -234,6 +235,11 @@ namespace Tapik.UI
                 return;
             }
             if (paused) return;
+            if ((kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame) && run.Choice == null && (run.Combat == null || run.Combat.Pending == null) && !resolving)
+            {
+                if (pileView == "items") { pileView = null; itemsFocus = -1; } else OpenItems(-1);
+                Refresh(); return;
+            }
             var c = run.Combat;
             if (run.Screen != Tapik.Core.Screen.Combat || c == null || c.Over || run.Choice != null || c.Pending != null || pileView != null || resolving) return;
             if (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { EndTurnClick(); return; }

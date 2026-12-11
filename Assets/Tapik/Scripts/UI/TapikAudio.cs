@@ -2,7 +2,9 @@
 //
 // - Sound effects: TapikAudio.Play("hit"), with optional pitch / volume. Each key is generated once and cached.
 //   A clip named after the key in Assets/Resources/Audio (e.g. Audio/hit.wav) replaces the generated one.
-// - Music: a generative score in the spirit of kulintang gong ensembles over a night-forest drone. Gongs pick
+// - Music tracks (Assets/Tapik/Resources/Music): a file named after a mood (menu, map, rest, combat, boss,
+//   end) loops on it; bg-1, bg-2... form the calm-screen playlist. combat/boss come from Tools/Music/BattleTheme.cs.
+// - Generated music: a score in the spirit of kulintang gong ensembles over a night-forest drone. Gongs pick
 //   notes from a pentatonic scale; in a fight a dabakan drum pattern keeps time, faster for bosses. Set the
 //   mood with TapikAudio.SetMood(...); notes are scheduled on the DSP clock so the rhythm stays tight.
 // - Volumes (master, music, effects) are saved in PlayerPrefs.
@@ -44,6 +46,7 @@ namespace Tapik.UI
 
         void Awake()
         {
+            missing.Clear();   // domain reload is off: forget "no track" results so newly added files are found
             if (FindAnyObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
             for (int i = 0; i < 14; i++) sfx.Add(NewSource());
             for (int i = 0; i < 24; i++) notes.Add(NewSource());
@@ -97,6 +100,7 @@ namespace Tapik.UI
         void EnterMood(AudioMood m)
         {
             mood = m;
+            PickTrack(m);
             if (drone.clip == null) { drone.clip = Clip("~drone"); drone.volume = 0; drone.Play(); }
             if (wind.clip == null) { wind.clip = Clip("~wind"); wind.volume = 0; wind.Play(); }
             double now = AudioSettings.dspTime;
@@ -114,6 +118,7 @@ namespace Tapik.UI
                 default: droneTarget = 0; windTarget = 0; break;
             }
             drone.pitch = m == AudioMood.Boss ? 0.94f : 1f;
+            if (track != null) { droneTarget = 0; windTarget = 0; }
         }
 
         void ApplyVolumes() { /* sources pick up the new volumes on the next frame */ }
@@ -129,7 +134,8 @@ namespace Tapik.UI
             float dt = Time.unscaledDeltaTime;
             if (drone != null) drone.volume = Mathf.MoveTowards(drone.volume, droneTarget * 0.32f * mv, dt * 0.25f);
             if (wind != null) wind.volume = Mathf.MoveTowards(wind.volume, windTarget * 0.22f * mv, dt * 0.25f);
-            if (mood == AudioMood.Silent || mv <= 0.001f) return;
+            UpdateTracks(mv, dt);
+            if (mood == AudioMood.Silent || mv <= 0.001f || track != null) return;
 
             double now = AudioSettings.dspTime, ahead = now + 0.12;
             bool fight = mood == AudioMood.Combat || mood == AudioMood.Boss;
@@ -184,6 +190,112 @@ namespace Tapik.UI
             s.clip = clip; s.pitch = pitch; s.panStereo = pan;
             s.volume = volume * Master * Music;
             s.PlayScheduled(at);
+        }
+
+        // ---------------- Music tracks ----------------
+        // Tracks live in a Resources/Music folder (Assets/Tapik/Resources/Music).
+        // - A track named after a mood (menu, map, rest, combat, boss, end) loops on that mood. rest falls back to map,
+        //   boss to combat. .ogg or .wav loop cleanly; .mp3 adds a small gap at the loop point.
+        // - Tracks named bg-1, bg-2, ... form the background playlist: on any calm mood without its own track they play
+        //   in order, one after another, and carry on across screens instead of restarting. After a fight the
+        //   playlist resumes with the next song.
+        // - Changes of track crossfade. With no track at all, the generated score plays.
+
+        AudioSource trackA, trackB, track;
+        float trackVol;       // fights a little louder than the calm screens
+        bool onPlaylist;      // the current track is a playlist song (advance when it ends) rather than a looped one
+        int playlistIndex = -1;
+        float trackStarted;
+
+        static readonly Dictionary<string, AudioClip> music = new Dictionary<string, AudioClip>();
+        static readonly HashSet<string> missing = new HashSet<string>();
+        static List<AudioClip> playlist;
+
+        static AudioClip MusicClip(string name)
+        {
+            AudioClip c;
+            if (music.TryGetValue(name, out c) && c != null) return c;
+            if (missing.Contains(name)) return null;
+            c = Resources.Load<AudioClip>("Music/" + name);
+            if (c == null) { missing.Add(name); return null; }
+            music[name] = c;
+            return c;
+        }
+
+        static List<AudioClip> Playlist()
+        {
+            if (playlist != null && playlist.TrueForAll(c => c != null)) return playlist;
+            playlist = new List<AudioClip>();
+            foreach (var c in Resources.LoadAll<AudioClip>("Music"))
+                if (c.name.StartsWith("bg", StringComparison.OrdinalIgnoreCase)) playlist.Add(c);
+            playlist.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            return playlist;
+        }
+
+        /// <summary>The looped track for a mood, or null to use the playlist (calm moods) or the generated score.</summary>
+        static AudioClip TrackFor(AudioMood m)
+        {
+            switch (m)
+            {
+                case AudioMood.Menu: return MusicClip("menu");
+                case AudioMood.Map: return MusicClip("map");
+                case AudioMood.Calm: { var c = MusicClip("rest"); return c != null ? c : MusicClip("map"); }
+                case AudioMood.Combat: return MusicClip("combat");
+                case AudioMood.Boss: { var c = MusicClip("boss"); return c != null ? c : MusicClip("combat"); }
+                case AudioMood.End: return MusicClip("end");
+                default: return null;
+            }
+        }
+
+        static bool IsFight(AudioMood m) { return m == AudioMood.Combat || m == AudioMood.Boss; }
+
+        void PickTrack(AudioMood m)
+        {
+            if (trackA == null) { trackA = NewSource(); trackA.priority = 0; trackB = NewSource(); trackB.priority = 0; }
+            var clip = TrackFor(m);
+            if (clip == null && m != AudioMood.Silent && !IsFight(m) && Playlist().Count > 0)
+            {
+                if (onPlaylist && track != null) return;   // already on the playlist: keep the song going
+                playlistIndex = (playlistIndex + 1) % playlist.Count;
+                StartTrack(playlist[playlistIndex], false, 0.75f);
+                onPlaylist = true;
+                return;
+            }
+            if (track != null && clip != null && track.clip == clip) return;   // same looped music: keep playing
+            onPlaylist = false;
+            if (clip == null) { track = null; return; }
+            StartTrack(clip, true, IsFight(m) ? 0.9f : 0.8f);
+        }
+
+        void StartTrack(AudioClip clip, bool loop, float vol)
+        {
+            var next = track == trackA ? trackB : trackA;
+            next.Stop();
+            next.clip = clip; next.loop = loop; next.volume = 0; next.time = 0;
+            next.Play();
+            track = next;
+            trackStarted = Time.unscaledTime;
+            trackVol = vol;
+        }
+
+        void UpdateTracks(float mv, float dt)
+        {
+            if (trackA == null) return;
+            // Playlist: shortly before a song ends, crossfade into the next one.
+            if (onPlaylist && track != null && track.clip != null && playlist != null && playlist.Count > 0
+                && Time.unscaledTime - trackStarted > 3f
+                && (!track.isPlaying || track.clip.length - track.time < 1.5f))
+            {
+                playlistIndex = (playlistIndex + 1) % playlist.Count;
+                if (playlist[playlistIndex] != null) StartTrack(playlist[playlistIndex], false, 0.75f);
+            }
+            foreach (var s in new[] { trackA, trackB })
+            {
+                float target = s == track ? trackVol * mv : 0;
+                // Fade in over ~1.2 s, out over ~0.8 s; a stopped source frees its stream.
+                s.volume = Mathf.MoveTowards(s.volume, target, dt * (target > s.volume ? 0.75f : 1.25f));
+                if (s != track && s.isPlaying && s.volume <= 0.001f) s.Stop();
+            }
         }
 
         // ---------------- Clip cache ----------------

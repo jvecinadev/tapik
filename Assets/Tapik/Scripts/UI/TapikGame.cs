@@ -143,6 +143,7 @@ namespace Tapik.UI
 
             var choice = run.Choice ?? (s == Tapik.Core.Screen.Combat && run.Combat != null ? run.Combat.Pending : null);
             if (choice != null) BuildChoice(choice);
+            else if (pileView == "items") BuildItems();
             else if (pileView != null) BuildPile();
             if (paused) BuildPause();
             Transition(s + ":" + run.Act + ":" + (s == Tapik.Core.Screen.Map || run.Current == null ? 0 : run.Current.Floor), (choice != null ? "c" + choice.GetHashCode() : "") + (pileView ?? "") + (paused ? "p" + pausePage : ""), 1, overlayFrom);
