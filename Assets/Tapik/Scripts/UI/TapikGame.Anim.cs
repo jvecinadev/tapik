@@ -14,8 +14,17 @@ namespace Tapik.UI
 {
     public partial class TapikGame
     {
-        /// <summary>A fighter on screen: Fig is placed by the layout; Act is the inner rect that animations move.</summary>
-        class FighterView { public RectTransform Fig, Act; }
+        /// <summary>A fighter on screen: Fig is placed by the layout; Act is the inner rect that animations move.
+        /// Body is the visible figure inside Act (squashed and stretched by attack / Kalasag poses); Skin is its
+        /// main image (tinted, and copied for afterimages). Either may be null.</summary>
+        class FighterView
+        {
+            public RectTransform Fig, Act, Body;
+            public Graphic Skin;
+            public Color SkinBase = Color.white;
+            public RiggedSprite Rig { get { return Skin as RiggedSprite; } }
+            public void SetBody(RectTransform body, Graphic skin) { Body = body; Skin = skin; if (skin != null) SkinBase = skin.color; }
+        }
 
         readonly Dictionary<Combatant, FighterView> views = new Dictionary<Combatant, FighterView>();
         readonly Dictionary<CardInstance, RectTransform> cardViews = new Dictionary<CardInstance, RectTransform>();
@@ -111,7 +120,11 @@ namespace Tapik.UI
                 run.PlayCard(k, target);
                 StartCoroutine(Then(PlayEvents(c.Events.ToList(), false), () => done = true));
             };
-            if (lunge) yield return Lunge(pv.Act, dest, resolve, true);
+            if (lunge)
+            {
+                var targets = tv != null ? new List<Vector3> { Center(tv.Act) } : aliveViews.Select(v => Center(v.Act)).ToList();
+                yield return PlayerAttack(pv, targets, dest, resolve);   // per-character attack (TapikGame.Attacks.cs)
+            }
             else resolve();
             while (!done) yield return null;
         }
@@ -200,14 +213,21 @@ namespace Tapik.UI
                         break;
 
                     case CombatEventKind.Hit:
-                        Impact(tv, ev, !enemyTurn);
+                        // The player's damage on an enemy gets the character's own impact (claws, fire, orbs...).
+                        bool mine = !enemyTurn && ev.Target is Enemy;
+                        if (mine && ev.Amount > 0) PlayerHitFx(tv);
+                        Impact(tv, ev, !enemyTurn && !mine);
                         yield return Wait(enemyTurn ? 0.25f : 0.13f);
                         break;
 
                     case CombatEventKind.Block:
                         TapikAudio.Play("block");
-                        if (tv != null) { ShieldBurst(tv); SpawnFloater(tv.Fig, "+" + ev.Amount, BlockCol, 70); }
-                        yield return Wait(0.2f);
+                        if (tv != null)
+                        {
+                            StartCoroutine(Brace(tv, !(ev.Target is Enemy)));
+                            SpawnFloater(tv.Fig, "+" + ev.Amount, BlockCol, 70);
+                        }
+                        yield return Wait(tv != null ? 0.34f : 0.2f);
                         break;
 
                     case CombatEventKind.Heal:
@@ -264,6 +284,7 @@ namespace Tapik.UI
                 ShieldBurst(v);
                 SpawnFloater(v.Fig, "Blocked", BlockCol, 0, 40);
                 StartCoroutine(Shake(v.Act, 6, 0.18f));
+                StartCoroutine(Guard(v));
             }
         }
 
@@ -288,21 +309,200 @@ namespace Tapik.UI
 
         static Vector3 Center(RectTransform rt) { return rt.TransformPoint(rt.rect.center); }
 
-        /// <summary>Wind up, dash toward the target, call <paramref name="impact"/>, spring back.</summary>
-        IEnumerator Lunge(RectTransform act, Vector3 targetWorld, Action impact, bool player)
+        /// <summary>Wind up (crouch back), dash toward the target stretched and leaving afterimages, call
+        /// <paramref name="impact"/> with a squash on contact, then spring back with a little wobble.</summary>
+        IEnumerator Lunge(RectTransform act, Vector3 targetWorld, Action impact, bool player, float[] wind = null, float[] strike = null)
         {
+            if (wind == null) wind = WindUp;
+            if (strike == null) strike = Strike;
             if (act == null) { if (impact != null) impact(); yield break; }
+            FighterView fv = null;
+            foreach (var v in views.Values) if (v.Act == act) { fv = v; break; }
+            RectTransform body = fv != null ? fv.Body : null;
+            RiggedSprite rig = fv != null ? fv.Rig : null;
             Vector3 w = targetWorld - Center(act);
             Vector2 local = act.parent.InverseTransformVector(w);
             float dist = local.magnitude;
             Vector2 dir = dist > 1 ? local / dist : Vector2.right;
             float reach = Mathf.Min(dist * 0.55f, 320);
             float tilt = (dir.x >= 0 ? -1 : 1) * 10;
-            yield return Tween(0.1f, t => { act.anchoredPosition = -dir * 28 * EaseOut(t); act.localEulerAngles = new Vector3(0, 0, -tilt * 0.5f * t); });
-            yield return Tween(0.09f, t => { act.anchoredPosition = Vector2.Lerp(-dir * 28, dir * reach, EaseIn(t)); act.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(-tilt * 0.5f, tilt, t)); });
+
+            // Anticipation: lean away from the target and crouch.
+            yield return Tween(0.14f, t =>
+            {
+                if (act == null) return;
+                float e = EaseOut(t);
+                act.anchoredPosition = -dir * 34 * e;
+                act.localEulerAngles = new Vector3(0, 0, -tilt * 0.7f * e);
+                Squash(body, 1 + 0.1f * e, 1 - 0.13f * e);
+                ArmPose(rig, e, wind);   // front arm draws back, the other swings forward
+            });
+            // Strike: stretch along the dash and leave a trail.
+            int ghosts = 0;
+            yield return Tween(0.09f, t =>
+            {
+                if (act == null) return;
+                act.anchoredPosition = Vector2.Lerp(-dir * 34, dir * reach, EaseIn(t));
+                act.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(-tilt * 0.7f, tilt, t));
+                Squash(body, Mathf.Lerp(1.1f, 0.9f, t), Mathf.Lerp(0.87f, 1.1f, t));
+                ArmPose(rig, wind, strike, EaseOut(t));   // the strike: front arm whips out at the target
+                if (fv != null && t >= ghosts * 0.34f) { Afterimage(fv, player ? 0.4f : 0.3f); ghosts++; }
+            });
             if (impact != null) impact();
-            yield return Wait(0.06f);
-            yield return Tween(0.24f, t => { if (act == null) return; act.anchoredPosition = Vector2.Lerp(dir * reach, Vector2.zero, EaseOut(t)); act.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(tilt, 0, EaseOut(t))); });
+            // Contact: squash against the blow.
+            Squash(body, 1.12f, 0.9f);
+            yield return Wait(0.07f);
+            // Recover: ease home, the body wobbling back into shape.
+            yield return Tween(0.3f, t =>
+            {
+                if (act == null) return;
+                act.anchoredPosition = Vector2.Lerp(dir * reach, Vector2.zero, EaseOut(t));
+                act.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(tilt, 0, EaseOut(t)));
+                float k = Mathf.Cos(t * Mathf.PI * 2.5f) * (1 - t);
+                Squash(body, 1 + 0.12f * k, 1 - 0.1f * k);
+                ArmPose(rig, 1 - EaseOut(t), strike);
+            });
+            Squash(body, 1, 1);
+            ArmPose(rig, 0, strike);
+        }
+
+        // Arm poses (degrees, counter-clockwise): front shoulder, front elbow, back shoulder, back elbow.
+        static readonly float[] WindUp = { -28, 38, 14, 12 };
+        static readonly float[] Strike = { 52, -18, -22, 6 };
+        static readonly float[] Guarding = { 42, 58, 26, 44 };
+
+        /// <summary>Set the arms to <paramref name="amount"/> of a pose.</summary>
+        static void ArmPose(RiggedSprite r, float amount, float[] pose)
+        {
+            if (r == null) return;
+            r.FrontU = pose[0] * amount; r.FrontF = pose[1] * amount; r.BackU = pose[2] * amount; r.BackF = pose[3] * amount;
+        }
+
+        /// <summary>Blend the arms from pose a to pose b.</summary>
+        static void ArmPose(RiggedSprite r, float[] a, float[] b, float t)
+        {
+            if (r == null) return;
+            r.FrontU = Mathf.Lerp(a[0], b[0], t); r.FrontF = Mathf.Lerp(a[1], b[1], t);
+            r.BackU = Mathf.Lerp(a[2], b[2], t); r.BackF = Mathf.Lerp(a[3], b[3], t);
+        }
+
+        static void Squash(RectTransform rt, float sx, float sy) { if (rt != null) rt.localScale = new Vector3(sx, sy, 1); }
+
+        /// <summary>Kalasag: the fighter braces (crouch, lean back, tinted steel-blue) and raises a shield wall in
+        /// front of them that holds a moment, then fades. <paramref name="faceRight"/> is the side the enemy is on.</summary>
+        IEnumerator Brace(FighterView v, bool faceRight)
+        {
+            if (v == null || v.Act == null) yield break;
+            float side = faceRight ? 1 : -1;
+            RectTransform body = v.Body;
+            Graphic skin = v.Skin;
+            RiggedSprite rig = v.Rig;
+            Color baseCol = v.SkinBase;
+            Color steel = new Color(0.62f, 0.8f, 1f, baseCol.a);
+            Vector3 front = Center(v.Act) + Vector3.right * side * 125 * Px;
+
+            var wall = FxImage(Icons.Shield, new Color(0.55f, 0.78f, 1f, 0), front, 240);
+            var wrt = wall.rectTransform;
+            wrt.localScale = new Vector3(0.4f, 0.4f, 1);
+            var o = wall.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0.85f, 0.95f, 1f, 0.7f); o.effectDistance = new Vector2(3, -3);
+            var glow = FxImage(Tex.Glow, new Color(0.5f, 0.75f, 1f, 0), front, 360);
+            RingWave(v.Act, BlockCol);
+
+            // Raise: crouch and lean back while the wall slams up.
+            yield return Tween(0.14f, t =>
+            {
+                float e = EaseOut(t);
+                Squash(body, 1 + 0.08f * e, 1 - 0.11f * e);
+                if (body != null) body.localEulerAngles = new Vector3(0, 0, side * 5 * e);
+                if (skin != null) skin.color = Color.Lerp(baseCol, steel, e);
+                ArmPose(rig, e, Guarding);   // arms come up in front of the body
+                if (wall != null) { wall.color = new Color(0.55f, 0.78f, 1f, 0.78f * e); wrt.localScale = Vector3.one * Mathf.Lerp(0.4f, 1.12f, e); }
+                if (glow != null) glow.color = new Color(0.5f, 0.75f, 1f, 0.45f * e);
+            });
+            for (int i = 0; i < 5; i++) StartCoroutine(Spark(front + Vector3.up * UnityEngine.Random.Range(-60f, 60f) * Px, new Color(0.75f, 0.9f, 1f)));
+
+            // Hold: the wall settles and shimmers, the body rises back up.
+            yield return Tween(0.32f, t =>
+            {
+                float k = Mathf.Cos(t * Mathf.PI * 2f) * (1 - t);
+                Squash(body, 1 + 0.08f * k, 1 - 0.11f * k);
+                if (body != null) body.localEulerAngles = new Vector3(0, 0, side * 5 * (1 - EaseOut(t)));
+                if (wall != null) { wrt.localScale = Vector3.one * Mathf.Lerp(1.12f, 1f, EaseOut(t)); wall.color = new Color(0.55f, 0.78f, 1f, 0.78f - 0.12f * Mathf.Sin(t * Mathf.PI * 3)); }
+            });
+            Squash(body, 1, 1);
+            if (body != null) body.localEulerAngles = Vector3.zero;
+
+            // Release: the wall dissolves outward, the tint drains away.
+            yield return Tween(0.26f, t =>
+            {
+                if (skin != null) skin.color = Color.Lerp(steel, baseCol, t);
+                ArmPose(rig, 1 - EaseOut(t), Guarding);
+                if (wall != null) { wall.color = new Color(0.55f, 0.78f, 1f, 0.78f * (1 - t)); wrt.localScale = Vector3.one * (1 + 0.25f * t); }
+                if (glow != null) glow.color = new Color(0.5f, 0.75f, 1f, 0.45f * (1 - t));
+            });
+            if (skin != null) skin.color = baseCol;
+            ArmPose(rig, 0, Guarding);
+            if (wall != null) Destroy(wall.gameObject);
+            if (glow != null) Destroy(glow.gameObject);
+        }
+
+        /// <summary>A hit fully stopped by Kalasag: a quick braced squash.</summary>
+        IEnumerator Guard(FighterView v)
+        {
+            RectTransform body = v != null ? v.Body : null;
+            if (body == null) yield break;
+            RiggedSprite rig = v.Rig;
+            yield return Tween(0.24f, t =>
+            {
+                float k = Mathf.Sin(t * Mathf.PI) * (1 - t * 0.5f);
+                Squash(body, 1 + 0.07f * k, 1 - 0.09f * k);
+                ArmPose(rig, k * 0.6f, Guarding);
+            });
+            Squash(body, 1, 1);
+            ArmPose(rig, 0, Guarding);
+        }
+
+        /// <summary>A fading copy of the fighter's image left where it stands (the dash trail).</summary>
+        void Afterimage(FighterView v, float alpha)
+        {
+            if (v.Skin == null) return;
+            var s = v.Skin.rectTransform;
+            Graphic img;
+            var rigged = v.Skin as RiggedSprite;
+            var flat = v.Skin as Image;
+            if (rigged != null && rigged.sprite != null)
+            {
+                // A frozen copy of the rig, so the trail keeps the arms where they were.
+                var go = new GameObject("Ghost", typeof(RectTransform));
+                go.transform.SetParent(fx, false);
+                var g = go.AddComponent<RiggedSprite>();
+                rigged.CopyPoseTo(g);
+                img = g;
+            }
+            else if (flat != null && flat.sprite != null)
+            {
+                var g = Box(fx, Color.white, "Ghost");
+                g.sprite = flat.sprite; g.preserveAspect = flat.preserveAspect;
+                img = g;
+            }
+            else return;
+            img.color = new Color(v.SkinBase.r, v.SkinBase.g, v.SkinBase.b, alpha);
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.pivot = s.pivot;
+            rt.sizeDelta = s.rect.size;
+            Vector3 ls = s.lossyScale, fs = fx.lossyScale;
+            rt.localScale = new Vector3(ls.x / fs.x, ls.y / fs.y, 1);
+            rt.rotation = s.rotation;
+            rt.position = s.position;
+            StartCoroutine(FadeGhost(img, 0.28f));
+        }
+
+        IEnumerator FadeGhost(Graphic img, float dur)
+        {
+            float a0 = img.color.a;
+            yield return Tween(dur, t => { if (img == null) return; var c = img.color; c.a = a0 * (1 - t) * (1 - t); img.color = c; });
+            if (img != null) Destroy(img.gameObject);
         }
 
         IEnumerator Pop(RectTransform rt, float scale, float dur)

@@ -459,12 +459,31 @@ namespace Tapik.UI
             var glow = Box(act, new Color(cc.r + 0.3f, cc.g + 0.3f, cc.b + 0.3f, 0.35f), "Aura"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
             Place(glow.rectTransform, 0.5f, 0.5f, 420, 460);
             AddPulse(glow, 0.06f, 0.35f, 1.6f);
-            if (art != null)
+            var body = BattleArt(run.Character.Id);
+            if (body != null)
+            {
+                // Full-body battle sprite: no frame, feet on the shadow, aspect kept, at most 400 tall / 380 wide.
+                // Drawn as a rigged mesh: the arms bend and the body breathes (RiggedSprite / CharacterRig).
+                var bodyGo = new GameObject("Body", typeof(RectTransform));
+                bodyGo.transform.SetParent(act, false);
+                var img = bodyGo.AddComponent<RiggedSprite>();
+                img.sprite = body; img.Rig = CharacterRig.Get(run.Character.Id); img.raycastTarget = false;
+                float aspect = body.rect.width / body.rect.height;
+                float h = 400f, w = h * aspect;
+                if (w > 380f) { w = 380f; h = w / aspect; }
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f); rt.pivot = new Vector2(0.5f, 0f);
+                rt.sizeDelta = new Vector2(w, h); rt.anchoredPosition = new Vector2(0, 8);
+                views[p].SetBody(rt, img);
+            }
+            else if (art != null)
             {
                 var holder = MakeRect("Art", act); Place(holder, 0.5f, 0.5f, 230, 345);
                 var rim = RBox(holder, new Color(Mathf.Min(1, cc.r + 0.45f), Mathf.Min(1, cc.g + 0.45f), Mathf.Min(1, cc.b + 0.45f), 0.9f), "Rim", 1.2f);
                 Stretch(rim.rectTransform, -5, -5, -5, -5); rim.raycastTarget = false;
-                Stretch(ArtFrame(holder, art, Color.white).rectTransform);
+                var framed = ArtFrame(holder, art, Color.white);
+                Stretch(framed.rectTransform);
+                views[p].SetBody(holder, framed);
             }
             else Silhouette(act, cc, new Color(1f, 0.9f, 0.6f), 1f, 0);
             Embers(act, new Color(Mathf.Min(1, cc.r + 0.5f), Mathf.Min(1, cc.g + 0.5f), Mathf.Min(1, cc.b + 0.4f)), 5, 260, 330, 11);
@@ -511,8 +530,19 @@ namespace Tapik.UI
             var shadow = Box(fig, new Color(0, 0, 0, 0.6f), "Shadow"); shadow.sprite = Tex.Glow; shadow.raycastTarget = false;
             Place(shadow.rectTransform, 0.5f, 0.03f, 260 * scale, 56);
             shadow.transform.SetAsFirstSibling();
-            if (art != null) { var h = MakeRect("Art", act); Stretch(h, 10, 0, 10, 0); Stretch(ArtFrame(h, art, Color.white).rectTransform); }
-            else CreatureFigure(act, look, 270 * Mathf.Min(scale, 1.15f), e.Def.Kind != EnemyKind.Normal, e.GetHashCode());
+            if (art != null)
+            {
+                var h = MakeRect("Art", act); Stretch(h, 10, 0, 10, 0);
+                var framed = ArtFrame(h, art, Color.white); Stretch(framed.rectTransform);
+                views[e].SetBody(h, framed);
+            }
+            else
+            {
+                CreatureFigure(act, look, 270 * Mathf.Min(scale, 1.15f), e.Def.Kind != EnemyKind.Normal, e.GetHashCode());
+                var frame = act.Find("Creature") as RectTransform;
+                var cbody = frame != null ? frame.Find("Body") : null;
+                views[e].SetBody(frame, cbody != null ? cbody.GetComponent<Image>() : null);
+            }
             bool floaty = look.Ghostly || e.Def.Id == "manananggal" || e.Def.Id == "wakwak" || e.Def.Id == "santelmo";
             AddDrift(inner, null, new Vector2(floaty ? 4 : 0, floaty ? 14 : 5), 1.1f + Math.Abs(e.GetHashCode() % 10) * 0.05f, e.GetHashCode() % 6, 0);
             Tip(fig.gameObject.AddComponent<Image>(), "<b>" + e.Name + "</b>" + (e.Minion ? "  <color=#8f8a86>(minion)</color>" : ""));
