@@ -172,6 +172,14 @@ namespace Tapik.UI
                 });
             }
         }
+        public static Sprite Claw
+        {
+            get
+            {
+                return Get("claw", p => Min(Seg(p, -0.5f, 0.78f, -0.72f, -0.62f, 0.07f), Seg(p, -0.02f, 0.86f, -0.22f, -0.7f, 0.08f),
+                                            Seg(p, 0.46f, 0.78f, 0.26f, -0.62f, 0.07f)));
+            }
+        }
         public static Sprite Cross { get { return Get("cross", p => Mathf.Min(RotBox(p, 0, 0, 0.14f, 0.75f, 45, 0.06f), RotBox(p, 0, 0, 0.14f, 0.75f, -45, 0.06f))); } }
     }
 }
