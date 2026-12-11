@@ -102,7 +102,7 @@ namespace Tapik.UI
 
             Stretch(Box(root, Bg, "Background").rectTransform);
 
-            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { BuildMenuPage(); fx.SetAsLastSibling(); return; }
+            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { paused = false; BuildMenuPage(); fx.SetAsLastSibling(); return; }
 
             var s = run.Screen;
             Backdrop(root, s == Tapik.Core.Screen.Combat ? 0.38f : s == Tapik.Core.Screen.Map ? 0.62f : 0.5f);
@@ -129,6 +129,7 @@ namespace Tapik.UI
             var choice = run.Choice ?? (s == Tapik.Core.Screen.Combat && run.Combat != null ? run.Combat.Pending : null);
             if (choice != null) BuildChoice(choice);
             else if (pileView != null) BuildPile();
+            if (paused) BuildPause();
             fx.SetAsLastSibling();
         }
 
@@ -300,81 +301,12 @@ namespace Tapik.UI
             return string.Join("\n", lines.ToArray());
         }
 
-        // ========================== Top bar ==========================
-
-        void BuildTopBar()
-        {
-            var barImg = Box(root, Shadow, "TopBar");
-            var bar = barImg.rectTransform;
-            bar.anchorMin = new Vector2(0, 1); bar.anchorMax = new Vector2(1, 1);
-            bar.offsetMin = new Vector2(0, -84); bar.offsetMax = Vector2.zero;
-            var line = Box(bar, GoldDim, "Line"); line.raycastTarget = false;
-            var lrt = line.rectTransform; lrt.anchorMin = Vector2.zero; lrt.anchorMax = new Vector2(1, 0); lrt.offsetMax = new Vector2(0, 2);
-
-            var row = HRow(bar, 14, TextAnchor.MiddleLeft, 12);
-            Stretch((RectTransform)row.transform);
-
-            var p = run.Player;
-            string where = run.Act <= 3 ? ActName(run.Act) + (run.Current != null ? "  ·  Floor " + Math.Min(run.Current.Floor, 16) : "") : ActName(run.Act);
-            var who = Label(row.transform, "<b>" + run.Character.Name + "</b>\n<size=18><color=#c9b48a>" + where + "</color></size>", 26, TextMain, TextAnchor.MiddleLeft);
-            Size(who, 330, 70);
-
-            Stat(row.transform, Icons.Heart, Danger, p.Hp + "/" + p.MaxHp, "<b>HP</b>\nAt 0 the run ends.", 160);
-            Stat(row.transform, null, Gold, run.Barya.ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant).", 130);
-
-            // Potions
-            var pots = HRow(row.transform, 8);
-            Size(pots, 3 * 64 + 16 + 20, 70);
-            for (int i = 0; i < run.Potions.Length; i++)
-            {
-                int slot = i;
-                var pot = run.Potions[i];
-                if (pot == null)
-                {
-                    var empty = RBox(pots.transform, new Color(1, 1, 1, 0.05f), "EmptyPotion");
-                    Size(empty, 64, 64);
-                    Icon(empty.transform, Icons.Flask, new Color(1, 1, 1, 0.12f), 40);
-                    Tip(empty, "Empty potion slot");
-                    continue;
-                }
-                var pb = Btn(pots.transform, null, slot == selectedPotion ? Gold : new Color(0.16f, 0.13f, 0.2f), Do(() => ClickPotion(slot)));
-                Size(pb, 64, 64);
-                Icon(pb.transform, Icons.Flask, PotionColor(pot), 44);
-                Tip(pb, "<b>" + pot.Name + "</b>\n" + pot.Text + "\n<color=#8f8a86>Click to drink" + (pot.NeedsTarget ? ", then choose a target." : ".") + "</color>");
-                var x = Btn(pb.transform, null, Danger, Do(() => { run.DiscardPotion(slot); selectedPotion = -1; }));
-                var xrt = (RectTransform)x.transform; xrt.anchorMin = xrt.anchorMax = new Vector2(1, 1); xrt.sizeDelta = new Vector2(22, 22); xrt.anchoredPosition = new Vector2(-4, -4);
-                Icon(x.transform, Icons.Cross, Color.white, 12);
-                Tip(x, "Discard this potion");
-            }
-
-            // Relics
-            var relics = HRow(row.transform, 4, TextAnchor.MiddleLeft);
-            Size(relics, 560, 70);
-            foreach (var r in run.Relics)
-            {
-                var cell = RBox(relics.transform, new Color(1, 1, 1, 0.05f), "Relic");
-                Size(cell, 52, 58);
-                Icon(cell.transform, Icons.Gem, RelicColor(r), 40);
-                Tip(cell, "<b>" + r.Name + "</b>  <color=#8f8a86>" + r.Rarity + " relic</color>\n" + r.Text);
-            }
-
-            var spacer = MakeRect("Spacer", row.transform);
-            spacer.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-
-            var deck = Btn(row.transform, null, new Color(0.22f, 0.17f, 0.28f), Do(() => pileView = "deck"));
-            Size(deck, 120, 62);
-            var dic = Icon(deck.transform, Icons.Cards, new Color(0.9f, 0.85f, 0.75f), 40).rectTransform;
-            dic.anchorMin = dic.anchorMax = new Vector2(0, 0.5f); dic.anchoredPosition = new Vector2(32, 0);
-            var dc = Label(deck.transform, "<b>" + run.Deck.Count + "</b>", 28, TextMain, TextAnchor.MiddleLeft);
-            Stretch(dc.rectTransform, 60, 0, 4, 0);
-            Tip(deck, "<b>Your deck</b>\nClick to see every card you own.");
-        }
-
         void ClickPotion(int slot)
         {
             var pot = run.Potions[slot];
             bool inCombat = run.Screen == Tapik.Core.Screen.Combat && run.Combat != null && !run.Combat.Over;
             if (!inCombat) { Toast(pot.Name + " can only be used during your turn in combat."); return; }
+            if (resolving) return;
             selectedCard = null;
             if (pot.NeedsTarget && run.Combat.Alive.Count() > 1) { selectedPotion = selectedPotion == slot ? -1 : slot; return; }
             selectedPotion = -1;
@@ -582,133 +514,6 @@ namespace Tapik.UI
             return "Tarangkahan ng Pag-asa";
         }
 
-        // ========================== Combat ==========================
-
-        void BuildCombat(RectTransform body)
-        {
-            var c = run.Combat;
-            if (selectedCard != null && !c.Hand.Contains(selectedCard)) selectedCard = null;
-            if (selectedPotion >= 0 && run.Potions[selectedPotion] == null) selectedPotion = -1;
-            BeginTrack();
-            views.Clear(); cardViews.Clear();
-            shakeRt = body; shakeHome = body.anchoredPosition;
-            bool targeting =(selectedCard != null && selectedCard.Def.Target == TargetMode.Enemy) || selectedPotion >= 0;
-            var track = new List<KeyValuePair<Combatant, RectTransform>>();
-
-            // ---- Battlefield ----
-            var field = MakeRect("Field", body);
-            Anchor(field, 0, 0.36f, 1, 1);
-
-            var pSlot = MakeRect("Player", field);
-            Anchor(pSlot, 0.02f, 0, 0.24f, 1);
-            track.Add(new KeyValuePair<Combatant, RectTransform>(run.Player, BuildPlayerFigure(pSlot)));
-
-            var eArea = MakeRect("Enemies", field);
-            Anchor(eArea, 0.28f, 0, 0.98f, 1);
-            var eRow = HRow(eArea, 20, TextAnchor.LowerCenter);
-            Stretch((RectTransform)eRow.transform);
-            foreach (var e in c.Alive.ToList())
-                track.Add(new KeyValuePair<Combatant, RectTransform>(e, BuildEnemyFigure(eRow.transform, e, targeting)));
-
-            // ---- Log (toggle) ----
-            var logBtn = Btn(field, showLog ? "<b>Hide log</b>" : "<b>Log</b>", new Color(0.16f, 0.13f, 0.2f, 0.9f), Do(() => showLog = !showLog), 20);
-            var lbr = (RectTransform)logBtn.transform; lbr.anchorMin = lbr.anchorMax = new Vector2(1, 1); lbr.pivot = new Vector2(1, 1);
-            lbr.sizeDelta = new Vector2(120, 44); lbr.anchoredPosition = Vector2.zero;
-            Tip(logBtn, "Show what happened this combat.");
-            if (showLog)
-            {
-                var logImg = RBox(field, Shadow, "Log");
-                var lrt = logImg.rectTransform; lrt.anchorMin = new Vector2(0.72f, 0.05f); lrt.anchorMax = new Vector2(1, 1); lrt.offsetMax = new Vector2(0, -52);
-                var lines = c.LogLines.Skip(Math.Max(0, c.LogLines.Count - 16));
-                var logT = Label(logImg.transform, string.Join("\n", lines.ToArray()), 18, TextDim, TextAnchor.LowerLeft, true);
-                Stretch(logT.rectTransform, 14, 10, 14, 10);
-            }
-
-            // ---- Bottom: energy, piles, hand, end turn ----
-            var bottom = MakeRect("Bottom", body);
-            Anchor(bottom, 0, 0, 1, 0.35f);
-
-            int maxEnergy = 3 + run.Relics.Count(r => r.Rarity == RelicRarity.Boss);
-            var orb = MakeRect("Energy", bottom);
-            Place(orb, 0.065f, 0.62f, 150, 150);
-            var og = Box(orb, new Color(1f, 0.6f, 0.2f, c.Energy > 0 ? 0.45f : 0.1f), "Glow"); og.sprite = Tex.Glow; og.raycastTarget = false;
-            Place(og.rectTransform, 0.5f, 0.5f, 210, 210);
-            if (c.Energy > 0) AddPulse(og, 0.08f, 0.3f, 2.2f);
-            var od = Box(orb, c.Energy > 0 ? new Color(0.98f, 0.66f, 0.22f) : new Color(0.35f, 0.3f, 0.3f), "Orb"); od.sprite = Tex.Disc;
-            Place(od.rectTransform, 0.5f, 0.5f, 120, 120);
-            Icon(od.transform, Icons.Ring, new Color(0.5f, 0.2f, 0.05f, 0.8f), 120);
-            var et = Label(od.transform, "<b>" + c.Energy + "/" + maxEnergy + "</b>", 38, new Color(0.2f, 0.07f, 0.02f));
-            Stretch(et.rectTransform);
-            Tip(od, "<b>Energy</b>\nPlaying a card costs the number in its corner. Refills at the start of each turn.");
-
-            PileButton(bottom, "draw", Icons.Card, c.DrawPile.Count, "<b>Draw pile</b>\nYou draw from here each turn.", 0.04f, 0.14f);
-            PileButton(bottom, "discard", Icons.Cards, c.Discard.Count, "<b>Discard pile</b>\nPlayed cards go here. It is shuffled back into the draw pile when that runs out.", 0.905f, 0.14f);
-            PileButton(bottom, "exhaust", Icons.Cross, c.ExhaustPile.Count, "<b>Maubos</b>\nExhausted cards are gone until the combat ends.", 0.97f, 0.14f);
-
-            string why;
-            bool anyPlayable = c.Hand.Any(h => c.CanPlay(h, out why));
-            var end = Btn(bottom, "<b>End Turn</b>\n<size=16><color=#e8c9a8>[E]</color></size>", new Color(0.62f, 0.22f, 0.16f), Do(EndTurnClick), 30, c.Pending == null);
-            Place((RectTransform)end.transform, 0.935f, 0.62f, 220, 92);
-            Frame(end.transform, anyPlayable ? GoldDim : Gold, anyPlayable ? 1 : 3);
-            if (!anyPlayable && c.Pending == null) AddPulse(end, 0.05f, 0, 4);
-            Tip(end, "End your turn. Enemies then act as their intents show.");
-
-            // Prompt
-            if (targeting)
-            {
-                string what = selectedPotion >= 0 ? run.Potions[selectedPotion].Name : selectedCard.Name;
-                var pr = Label(body, "<b>Choose a target for " + what + "</b>   <size=20><color=#bbb>Esc to cancel</color></size>", 28, Gold);
-                Anchor(pr.rectTransform, 0.2f, 0.355f, 0.8f, 0.41f);
-                Glowing(pr, new Color(0, 0, 0, 0.9f));
-            }
-
-            // Hand
-            var hArea = MakeRect("Hand", bottom);
-            Anchor(hArea, 0.13f, 0, 0.865f, 1);
-            int count = c.Hand.Count;
-            var hRow = HRow(hArea, count > 7 ? -40 : 10, TextAnchor.LowerCenter);
-            Stretch((RectTransform)hRow.transform, 0, 6, 0, 0);
-            for (int i = 0; i < c.Hand.Count; i++)
-            {
-                var k = c.Hand[i];
-                bool playable = c.CanPlay(k, out why);
-                var cv = CardView(hRow.transform, k, 195, 290, c.CostOf(k), playable, k == selectedCard, Do(() => ClickCard(k)));
-                ((RectTransform)cv.transform).pivot = new Vector2(0.5f, 0);
-                cv.GetComponent<CardHover>().Scale = 1.15f;
-                cardViews[k] = (RectTransform)cv.transform;
-                if (dealHand) StartCoroutine(DealIn((RectTransform)cv.transform, i));
-                if (i < 10)
-                {
-                    var key = Label(cv.transform, (i == 9 ? 0 : i + 1).ToString(), 16, new Color(1, 1, 1, 0.45f));
-                    var krt = key.rectTransform; krt.anchorMin = krt.anchorMax = new Vector2(0.5f, 0); krt.sizeDelta = new Vector2(30, 20); krt.anchoredPosition = new Vector2(0, -10);
-                }
-                if (!playable && why != null) Tip(cv, "<color=#ff8a80>" + why + "</color>");
-            }
-
-            // Floating numbers for HP / Kalasag changes since the last frame drawn.
-            Canvas.ForceUpdateCanvases();
-            foreach (var kv in track) TrackHp(kv.Key, kv.Value);
-            dealHand = false;
-        }
-
-        void PileButton(RectTransform parent, string pile, Sprite icon, int n, string tip, float ax, float ay)
-        {
-            var b = Btn(parent, null, new Color(0.14f, 0.11f, 0.18f, 0.92f), Do(() => pileView = pile));
-            Place((RectTransform)b.transform, ax, ay, pile == "exhaust" ? 84 : 112, 64);
-            var ic = Icon(b.transform, icon, new Color(0.9f, 0.85f, 0.75f), 36).rectTransform;
-            ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f); ic.anchoredPosition = new Vector2(28, 0);
-            var t = Label(b.transform, "<b>" + n + "</b>", 26, TextMain, TextAnchor.MiddleLeft);
-            Stretch(t.rectTransform, 52, 0, 4, 0);
-            Tip(b, tip + "\n<color=#8f8a86>Click to view.</color>");
-        }
-
-        void EndTurnClick()
-        {
-            if (busy || run.Combat == null || run.Combat.Pending != null) return;
-            selectedCard = null; selectedPotion = -1;
-            StartEndTurn();
-        }
-
         /// <summary>Portrait (or silhouette), HP bar, Kalasag and statuses. Returns the rect used for floating numbers.</summary>
         RectTransform BuildPlayerFigure(RectTransform slot)
         {
@@ -877,23 +682,8 @@ namespace Tapik.UI
             }
         }
 
-        void ClickCard(CardInstance k)
-        {
-            var c = run.Combat;
-            selectedPotion = -1;
-            string why;
-            if (!c.CanPlay(k, out why)) { Toast(why); return; }
-            if (selectedCard == k) { selectedCard = null; return; }
-            if (k.Def.Target == TargetMode.Enemy && c.Alive.Count() > 1) { selectedCard = k; return; }
-            selectedCard = null;
-            StartPlayCard(k, c.Alive.FirstOrDefault());
-        }
-
-        void ClickEnemy(Enemy e)
-        {
-            if (selectedPotion >= 0) { int slot = selectedPotion; selectedPotion = -1; StartUsePotion(slot, e); return; }
-            if (selectedCard != null) { var k = selectedCard; selectedCard = null; StartPlayCard(k, e); }
-        }
+        /// <summary>Card size for choice and pile grids: big when there are few to read, still large when many.</summary>
+        static Vector2 CardCell(int count) { return count <= 5 ? new Vector2(290, 430) : new Vector2(240, 356); }
 
         // ========================== Choice overlay ==========================
 
@@ -909,7 +699,7 @@ namespace Tapik.UI
             var sr = Scroll(dim.transform, out content);
             Anchor((RectTransform)sr.transform, 0.04f, 0.14f, 0.96f, 0.87f);
             var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(210, 310); grid.spacing = new Vector2(22, 22);
+            grid.cellSize = CardCell(req.Options.Count); grid.spacing = new Vector2(26, 26);
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.padding = new RectOffset(16, 16, 16, 16);
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -919,7 +709,7 @@ namespace Tapik.UI
                 var opt = o;
                 var shown = req.PreviewUpgrade ? new CardInstance(o.Def, true) : o;
                 bool sel = picked.Contains(o);
-                CardView(content, shown, 210, 310, shown.BaseCost, true, sel, Do(() =>
+                CardView(content, shown, grid.cellSize.x, grid.cellSize.y, shown.BaseCost, true, sel, Do(() =>
                 {
                     if (picked.Contains(opt)) picked.Remove(opt);
                     else
@@ -966,11 +756,11 @@ namespace Tapik.UI
             var sr = Scroll(dim.transform, out content);
             Anchor((RectTransform)sr.transform, 0.04f, 0.14f, 0.96f, 0.87f);
             var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(210, 310); grid.spacing = new Vector2(22, 22);
+            grid.cellSize = CardCell(cards.Count); grid.spacing = new Vector2(26, 26);
             grid.childAlignment = TextAnchor.UpperCenter;
             grid.padding = new RectOffset(16, 16, 16, 16);
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            foreach (var k in cards) CardView(content, k, 210, 310, k.BaseCost, true, false, null);
+            foreach (var k in cards) CardView(content, k, grid.cellSize.x, grid.cellSize.y, k.BaseCost, true, false, null);
             if (cards.Count == 0) { var e = Label(dim.transform, "Empty", 30, TextDim); Anchor(e.rectTransform, 0, 0.45f, 1, 0.55f); }
             var close = Btn(dim.transform, "<b>Close</b>  <size=16>[Esc]</size>", ButtonCol, Do(() => pileView = null), 28);
             Anchor((RectTransform)close.transform, 0.42f, 0.03f, 0.58f, 0.11f);
@@ -997,7 +787,7 @@ namespace Tapik.UI
                     foreach (var rel in r.RelicChoices)
                     {
                         var rr = rel;
-                        var tile = Tile(row.transform, Icons.Gem, RelicColor(rel), rel.Name, rel.Text, new Color(0.25f, 0.1f, 0.14f, 0.95f), Do(() => run.ChooseBossRelic(rw, rr)), 330, 300);
+                        var tile = Tile(row.transform, RelicSprite(rel), Color.white, rel.Name, rel.Text, new Color(0.25f, 0.1f, 0.14f, 0.95f), Do(() => run.ChooseBossRelic(rw, rr)), 330, 300);
                     }
                     continue;
                 }
@@ -1018,8 +808,8 @@ namespace Tapik.UI
             switch (r.Kind)
             {
                 case RewardKind.Barya: ic = Coin(b.transform, 50); break;
-                case RewardKind.Potion: ic = Icon(b.transform, Icons.Flask, PotionColor(r.Potion), 52).rectTransform; tip = "<b>" + r.Potion.Name + "</b>\n" + r.Potion.Text; break;
-                case RewardKind.Relic: ic = Icon(b.transform, Icons.Gem, RelicColor(r.Relic), 52).rectTransform; tip = "<b>" + r.Relic.Name + "</b>\n" + r.Relic.Text; break;
+                case RewardKind.Potion: ic = Icon(b.transform, PotionSprite(r.Potion), Color.white, 66).rectTransform; tip = "<b>" + r.Potion.Name + "</b>\n" + r.Potion.Text; break;
+                case RewardKind.Relic: ic = Icon(b.transform, RelicSprite(r.Relic), Color.white, 66).rectTransform; tip = "<b>" + r.Relic.Name + "</b>\n" + r.Relic.Text; break;
                 case RewardKind.Cards: ic = Icon(b.transform, Icons.Cards, new Color(0.95f, 0.88f, 0.75f), 52).rectTransform; tip = "Pick one of " + (r.Cards != null ? r.Cards.Count : 3) + " cards, or skip."; break;
                 default: ic = Icon(b.transform, Icons.Gem, RelicColor(r.Relic ?? new RelicDef { Rarity = RelicRarity.Boss }), 52).rectTransform; break;
             }
@@ -1067,7 +857,7 @@ namespace Tapik.UI
                 var cc = VCol(cardRow.transform, 6);
                 if (it.Sold) { Size(Label(cc.transform, "Sold", 26, TextDim), 190, 340); continue; }
                 bool afford = run.Barya >= it.Price;
-                CardView(cc.transform, it.Card, 190, 280, it.Card.BaseCost, afford, false, Do(() => run.Buy(item)));
+                CardView(cc.transform, it.Card, 222, 330, it.Card.BaseCost, afford, false, Do(() => run.Buy(item)));
                 PriceTag(cc.transform, it.Price, afford);
             }
 
@@ -1078,8 +868,8 @@ namespace Tapik.UI
                 var item = it;
                 var cc = VCol(row2.transform, 6);
                 bool afford = run.Barya >= it.Price && !it.Sold;
-                Sprite icon = it.Kind == ShopKind.Relic ? Icons.Gem : Icons.Flask;
-                Color ic = it.Kind == ShopKind.Relic ? RelicColor(it.Relic) : PotionColor(it.Potion);
+                Sprite icon = it.Kind == ShopKind.Relic ? RelicSprite(it.Relic) : PotionSprite(it.Potion);
+                Color ic = Color.white;
                 var tile = Tile(cc.transform, icon, ic, it.Name, null, new Color(0.15f, 0.11f, 0.19f, 0.95f), Do(() => run.Buy(item)), 190, 190, afford);
                 Tip(tile, "<b>" + it.Name + "</b>\n" + (it.Kind == ShopKind.Relic ? it.Relic.Text : it.Potion.Text) + (it.Sold ? "\n<color=#8f8a86>Sold</color>" : ""));
                 if (it.Sold) Size(Label(cc.transform, "Sold", 22, TextDim), 190, 40);
@@ -1128,7 +918,7 @@ namespace Tapik.UI
                 var hold = MakeRect("I", col.transform); Size(hold, 200, 200);
                 if (run.TreasureRelic != null)
                 {
-                    Icon(hold, Icons.Gem, RelicColor(run.TreasureRelic), 160);
+                    Icon(hold, RelicSprite(run.TreasureRelic), Color.white, 210);
                     Size(Label(col.transform, "<b>" + run.TreasureRelic.Name + "</b>", 38, Gold), -1, 56);
                     Size(Label(col.transform, run.TreasureRelic.Text, 24, TextMain), 900, 70);
                 }
