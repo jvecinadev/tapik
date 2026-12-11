@@ -105,7 +105,7 @@ namespace Tapik.UI
             cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             cb.disabledColor = new Color(0.75f, 0.75f, 0.75f, 1f);
             b.colors = cb;
-            if (onClick != null) b.onClick.AddListener(() => onClick());
+            if (onClick != null) b.onClick.AddListener(() => { if (img.GetComponent<CardHover>() == null && img.GetComponent<CardMotion>() == null) TapikAudio.Play("click"); onClick(); });
             img.gameObject.AddComponent<ButtonFeel>();
             if (label != null)
             {

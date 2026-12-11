@@ -72,51 +72,12 @@ namespace Tapik.UI
                 hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
                 fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
             };
-            Stat(row.transform, null, Gold, run.Barya.ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant).", 132);
+            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant), on Hasa upgrades and in events.", 132);
+            BaryaCounter(by.GetComponentInChildren<Text>());
             Divider(row.transform);
 
-            // Potions.
-            var pots = HRow(row.transform, 8);
-            Size(pots, run.Potions.Length * 66 + (run.Potions.Length - 1) * 8, 70);
-            for (int i = 0; i < run.Potions.Length; i++)
-            {
-                int slot = i;
-                var pot = run.Potions[i];
-                if (pot == null)
-                {
-                    var empty = RBox(pots.transform, new Color(1, 1, 1, 0.04f), "EmptyPotion", 2.4f);
-                    Size(empty, 66, 66);
-                    Frame(empty.transform, new Color(1, 1, 1, 0.08f), 1);
-                    Icon(empty.transform, Icons.Flask, new Color(1, 1, 1, 0.1f), 36);
-                    Tip(empty, "Empty potion slot");
-                    continue;
-                }
-                bool sel = slot == selectedPotion;
-                var pb = Btn(pots.transform, null, sel ? new Color(0.55f, 0.42f, 0.15f) : new Color(0.12f, 0.09f, 0.16f), Do(() => ClickPotion(slot)), 28, true);
-                ((Image)pb.targetGraphic).pixelsPerUnitMultiplier = 2.4f;
-                Size(pb, 66, 66);
-                Frame(pb.transform, sel ? Gold : new Color(1, 1, 1, 0.14f), sel ? 2 : 1);
-                var pg = Box(pb.transform, new Color(PotionColor(pot).r, PotionColor(pot).g, PotionColor(pot).b, 0.25f), "Glow"); pg.sprite = Tex.Glow; pg.raycastTarget = false;
-                Place(pg.rectTransform, 0.5f, 0.45f, 70, 70);
-                PotionImage(pb.transform, pot, 60);
-                Tip(pb, "<b>" + pot.Name + "</b>\n" + pot.Text + "\n<color=#8f8a86>Click to drink" + (pot.NeedsTarget ? ", then choose a target." : ".") + "</color>");
-                var x = Btn(pb.transform, null, new Color(0.45f, 0.12f, 0.12f), Do(() => { run.DiscardPotion(slot); selectedPotion = -1; }));
-                ((Image)x.targetGraphic).sprite = Tex.Disc; ((Image)x.targetGraphic).type = Image.Type.Simple;
-                var xrt = (RectTransform)x.transform; xrt.anchorMin = xrt.anchorMax = new Vector2(1, 1); xrt.sizeDelta = new Vector2(22, 22); xrt.anchoredPosition = new Vector2(-2, -2);
-                Icon(x.transform, Icons.Cross, Color.white, 11);
-                Tip(x, "Discard this potion");
-            }
-            Divider(row.transform);
-
-            // Relics.
-            var relics = HRow(row.transform, 6, TextAnchor.MiddleLeft);
-            relics.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-            foreach (var r in run.Relics)
-            {
-                var badge = RelicBadge(relics.transform, r, 56);
-                Size(badge, 56, 56);
-                Tip(badge, "<b>" + r.Name + "</b>  <color=#8f8a86>" + r.Rarity + " relic</color>\n" + r.Text);
-            }
+            // Potions, relics and the bag (TapikGame.Items.cs).
+            BuildItemBar(row.transform);
 
             // Deck and pause.
             var deck = Btn(row.transform, null, new Color(0.17f, 0.12f, 0.22f), Do(() => pileView = "deck"));
@@ -169,6 +130,7 @@ namespace Tapik.UI
         {
             if (pausePage == "book") { BuildCardBook(() => pausePage = "menu"); return; }
             if (pausePage == "help") { BuildHelp(() => pausePage = "menu"); return; }
+            if (pausePage == "settings") { BuildSettings(() => pausePage = "menu"); return; }
 
             var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.82f), "Pause");
             Stretch(dim.rectTransform);
@@ -196,7 +158,7 @@ namespace Tapik.UI
                 return;
             }
 
-            prt.sizeDelta = new Vector2(640, 690);
+            prt.sizeDelta = new Vector2(640, 780);
             var head = Title(col.transform, "N A K A H I N T O", 50);
             Size(head, 560, 76);
             Size(Label(col.transform, run.Character.Name + "  ·  " + ActName(run.Act), 22, TextDim), 560, 34);
@@ -204,6 +166,7 @@ namespace Tapik.UI
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
             PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
+            PauseButton(col.transform, Icons.Gear, "MGA SETTING", Do(() => pausePage = "settings"));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
             PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }

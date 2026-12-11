@@ -108,6 +108,7 @@ static class Sim
                     var affordable = run.Shop.Where(s => !s.Sold && s.Price <= run.Barya && (s.Kind != ShopKind.Potion || run.CanTakePotion)).ToList();
                     if (affordable.Count > 0 && bot.Chance(0.7)) run.Buy(bot.Pick(affordable));
                     else if (!run.ShopRemovalUsed && run.Barya >= run.RemovalPrice && bot.Chance(0.5)) run.BuyRemoval();
+                    else if (run.CanBuyUpgrade && bot.Chance(0.4)) run.BuyUpgrade();
                     else run.ReturnToMap();
                     break;
                 }

@@ -67,6 +67,16 @@ namespace Tapik.Core
             var home = rng.Pick(map.Rows[hf - 1]);
             home.Type = NodeType.Sanctuary; home.SanctuaryOwner = homeCharacter;
 
+            // A merchant you can plan around: one on floor 6 (spend early Barya) and one on floor 12 (gear up for
+            // the boss). Only one node per floor, so going there is still a choice of path.
+            foreach (int mf in new[] { 6, 12 })
+            {
+                var row = map.Rows[mf - 1];
+                if (row.Any(n => n.Type == NodeType.Merchant)) continue;
+                var spot = rng.Pick(row.Where(n => n != home).ToList());
+                spot.Type = NodeType.Merchant; spot.SanctuaryOwner = null;
+            }
+
             // Non-crossing connections: a monotone "staircase" between each pair of rows.
             for (int f = 0; f < Floors - 1; f++)
             {
@@ -95,8 +105,9 @@ namespace Tapik.Core
 
         static NodeType RollType(Rng rng, int floor, int darkness, string home)
         {
-            // GDD 6.2 chances: combat 45, event 20, elite 11, rest 10, rival sanctuary 9, merchant 5.
-            double combat = 45, ev = 20, elite = 11, rest = 10, sanct = 9, shop = 5;
+            // GDD 6.2 chances were combat 45, event 20, elite 11, rest 10, rival sanctuary 9, merchant 5. Merchants
+            // were too rare for Barya to matter, so 5 points moved from combat to merchant (see README).
+            double combat = 40, ev = 20, elite = 11, rest = 10, sanct = 9, shop = 10;
             if (darkness >= 1) { elite += 5; combat -= 5; }
             if (floor < 5) { combat += elite; elite = 0; }   // elites never before floor 5
             double total = combat + ev + elite + rest + sanct + shop;

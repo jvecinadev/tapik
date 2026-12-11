@@ -13,7 +13,7 @@ namespace Tapik.UI
 {
     public partial class TapikGame
     {
-        enum Page { MainMenu, CharacterSelect, CardBook, Help }
+        enum Page { MainMenu, CharacterSelect, CardBook, Help, Settings, Legacy }
         Page page = Page.MainMenu;
 
         // Card Book state
@@ -33,6 +33,8 @@ namespace Tapik.UI
             {
                 case Page.CardBook: BuildCardBook(); break;
                 case Page.Help: BuildHelp(() => page = Page.MainMenu); break;
+                case Page.Settings: BuildSettings(() => page = Page.MainMenu); break;
+                case Page.Legacy: BuildLegacy(); break;
                 case Page.CharacterSelect:
                     Backdrop(root, 0.55f);
                     BuildTitle();
@@ -48,36 +50,113 @@ namespace Tapik.UI
 
         // ========================== Main menu ==========================
 
+        static Sprite titleSprite;
+
+        /// <summary>The "Tapik" wordmark from Resources/Branding (null if missing: the menu then sets the title as text).</summary>
+        static Sprite TitleArt()
+        {
+            if (titleSprite != null) return titleSprite;
+            var tex = Resources.Load<Texture2D>("Branding/tapik_title");
+            if (tex == null) return null;
+            titleSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100);
+            return titleSprite;
+        }
+
+        // The menu follows the gothic branding: cold pewter on near-black, one garnet accent on the primary action.
+        static readonly Color MenuPewter = new Color(0.78f, 0.79f, 0.84f);
+        static readonly Color MenuPewterDim = new Color(0.55f, 0.56f, 0.62f, 0.5f);
+        static readonly Color MenuGarnet = new Color(0.55f, 0.07f, 0.11f);
+
+        // Main menu: the title, one clear primary action (MAGLARO, also Enter), four destinations as tiles,
+        // quit tucked in a corner.
         void BuildMainMenu()
         {
             Backdrop(root, 0f);
+            var shade = Box(root, new Color(0, 0, 0, 0.5f), "Shade"); shade.sprite = Tex.Vignette; shade.raycastTarget = false;
+            Stretch(shade.rectTransform);
 
-            var title = Label(root, "<b>T A P I K</b>", 150, Gold);
-            Anchor(title.rectTransform, 0, 0.66f, 1, 0.9f);
-            Glowing(title, new Color(0.55f, 0.12f, 0.08f, 0.9f));
-
-            var sub = Label(root, "B A L I K   N G   K A D I L I M A N", 34, new Color(0.93f, 0.62f, 0.5f));
-            Anchor(sub.rectTransform, 0, 0.6f, 1, 0.66f);
-            Glowing(sub, new Color(0, 0, 0, 0.85f));
-
-            Ornament(root, 0.5f, 0.585f, 520);
-
-            var tag = Label(root, "<i>“Ang dilim ang iyong sandata.”</i>", 26, new Color(0.8f, 0.76f, 0.7f, 0.85f));
-            Anchor(tag.rectTransform, 0, 0.52f, 1, 0.57f);
-
-            var col = VCol(root, 18, TextAnchor.UpperCenter);
-            Anchor((RectTransform)col.transform, 0.35f, 0.04f, 0.65f, 0.5f);
-            MenuButton(col.transform, "MAGLARO", Do(() => page = Page.CharacterSelect));
-            MenuButton(col.transform, "AKLAT NG BARAHA", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
-            var help = MenuButton(col.transform, "PAANO MAGLARO", Do(() => { page = Page.Help; helpTab = 0; }));
-            if (!HelpSeen)
+            // ---- Title ----
+            var hold = MakeRect("Title", root);
+            Place(hold, 0.5f, 0.75f, 800, 352);
+            var art = TitleArt();
+            if (art != null)
             {
-                var badge = RBox(help.transform, Ember, "New", 4f); badge.raycastTarget = false;
-                var brt2 = badge.rectTransform; brt2.anchorMin = brt2.anchorMax = new Vector2(1, 1); brt2.sizeDelta = new Vector2(76, 30); brt2.anchoredPosition = new Vector2(-30, -2);
-                var bl = Label(badge.transform, "<b>BAGO</b>", 16, Color.white); Stretch(bl.rectTransform);
+                var ti = Icon(hold, art, Color.white, 800);
+                ti.rectTransform.sizeDelta = new Vector2(800, 352);
+                ti.preserveAspect = true;
+                AddDrift(ti.rectTransform, null, new Vector2(0, 4), 0.3f, 0, 0);
+            }
+            else
+            {
+                var title = Label(hold, "<b>TAPIK</b>", 140, MenuPewter); Stretch(title.rectTransform, 0, 90, 0, 0);
+                Glowing(title, new Color(0, 0, 0, 0.9f));
+                var sub = Label(hold, "B A L I K   N G   K A D I L I M A N", 30, new Color(0.7f, 0.7f, 0.76f)); Stretch(sub.rectTransform, 0, 20, 0, 270);
+            }
+
+            // ---- Primary action ----
+            var glow = Box(root, new Color(MenuGarnet.r, MenuGarnet.g, MenuGarnet.b, 0.5f), "PlayGlow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
+            Place(glow.rectTransform, 0.5f, 0.49f, 760, 220);
+            AddPulse(glow, 0.06f, 0.4f, 1.4f);
+            var play = Btn(root, null, new Color(0.12f, 0.08f, 0.1f, 1f), Do(() => page = Page.CharacterSelect));
+            Place((RectTransform)play.transform, 0.5f, 0.49f, 520, 96);
+            Frame(play.transform, MenuPewter, 2f);
+            var inner = Box(play.transform, new Color(MenuGarnet.r, MenuGarnet.g, MenuGarnet.b, 0.35f), "Inner"); inner.sprite = Tex.Glow; inner.raycastTarget = false;
+            Stretch(inner.rectTransform, 20, 6, 20, 6);
+            var pl = Label(play.transform, "<b>MAGLARO</b>", 42, new Color(0.95f, 0.94f, 0.96f));
+            Stretch(pl.rectTransform); Glowing(pl, new Color(0, 0, 0, 0.9f));
+            var pIcon = Icon(play.transform, Icons.Play, MenuPewter, 26).rectTransform;
+            pIcon.anchorMin = pIcon.anchorMax = new Vector2(0, 0.5f); pIcon.anchoredPosition = new Vector2(54, 0);
+            var key = Label(play.transform, "Enter", 16, new Color(0.7f, 0.7f, 0.76f, 0.7f), TextAnchor.MiddleRight);
+            Stretch(key.rectTransform, 0, 0, 22, 0);
+            Tip(play, "<b>Bagong takbo</b>\nPick a character and descend.");
+
+            string record = Legacy.Runs > 0
+                ? "Takbo " + Legacy.Runs + "   ·   Panalo " + Legacy.Wins + "   ·   Pinakamataas na Act " + Legacy.Best
+                : "Unang takbo? Basahin ang <b>Paano Maglaro</b> sa ibaba.";
+            var info = Label(root, record, 19, new Color(0.72f, 0.72f, 0.76f, 0.75f));
+            Place(info.rectTransform, 0.5f, 0.41f, 1000, 30);
+
+            // ---- Destinations ----
+            var line = Box(root, MenuPewterDim, "Rule"); line.raycastTarget = false;
+            Place(line.rectTransform, 0.5f, 0.355f, 1060, 1);
+            var row = HRow(root, 22, TextAnchor.MiddleCenter);
+            Place((RectTransform)row.transform, 0.5f, 0.225f, 1120, 156);
+            MenuTile(row.transform, Icons.Book, MenuPewter, "Aklat ng Baraha", "lahat ng baraha", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }), false);
+            MenuTile(row.transform, Icons.Thing("kaluluwa"), Color.white, "Pamana", Legacy.Souls + " Kaluluwa", Do(() => page = Page.Legacy), false);
+            MenuTile(row.transform, null, MenuPewter, "Paano Maglaro", "gabay", Do(() => { page = Page.Help; helpTab = 0; }), !HelpSeen);
+            MenuTile(row.transform, Icons.Gear, MenuPewter, "Mga Setting", "tunog, screen", Do(() => page = Page.Settings), false);
+
+            // ---- Corners ----
+            SoulChip(root, 1, 1, -30, -26);
+            var quit = Btn(root, null, new Color(0.08f, 0.07f, 0.09f, 0.85f), Quit);
+            var qrt = (RectTransform)quit.transform; qrt.anchorMin = qrt.anchorMax = new Vector2(0, 0); qrt.pivot = new Vector2(0, 0);
+            qrt.sizeDelta = new Vector2(160, 50); qrt.anchoredPosition = new Vector2(26, 20);
+            Frame(quit.transform, MenuPewterDim, 1);
+            var qi = Icon(quit.transform, Icons.Door, TextDim, 20).rectTransform; qi.anchorMin = qi.anchorMax = new Vector2(0, 0.5f); qi.anchoredPosition = new Vector2(28, 0);
+            var ql = Label(quit.transform, "Umalis", 21, TextDim, TextAnchor.MiddleLeft); Stretch(ql.rectTransform, 52, 0, 8, 0);
+            var ver = Label(root, "v" + Application.version, 15, new Color(1, 1, 1, 0.25f));
+            Place(ver.rectTransform, 0.5f, 0, 300, 30, 0, 22);
+        }
+
+        /// <summary>A main-menu destination: icon over a two-line label, pewter frame that brightens on hover.</summary>
+        void MenuTile(Transform parent, Sprite icon, Color iconCol, string title, string sub, Action onClick, bool isNew)
+        {
+            var b = Btn(parent, null, new Color(0.075f, 0.065f, 0.09f, 0.94f), onClick);
+            var cb = b.colors; cb.highlightedColor = new Color(1.6f, 1.55f, 1.6f, 1f); b.colors = cb;
+            Size(b, 262, 150);
+            Frame(b.transform, MenuPewterDim, 1.5f);
+            var ih = MakeRect("Icon", b.transform); Place(ih, 0.5f, 0.66f, 56, 56);
+            if (icon != null) Icon(ih, icon, iconCol, 52);
+            else { var q = Label(ih, "<b>?</b>", 46, iconCol); Stretch(q.rectTransform); }
+            var t = Label(b.transform, "<b>" + title + "</b>\n<size=15><color=#9a98a2>" + sub + "</color></size>", 22, TextMain);
+            Place(t.rectTransform, 0.5f, 0.24f, 250, 58);
+            if (isNew)
+            {
+                var badge = RBox(b.transform, MenuGarnet, "New", 4f); badge.raycastTarget = false;
+                var brt = badge.rectTransform; brt.anchorMin = brt.anchorMax = new Vector2(1, 1); brt.sizeDelta = new Vector2(70, 28); brt.anchoredPosition = new Vector2(-34, -2);
+                var bl = Label(badge.transform, "<b>BAGO</b>", 15, Color.white); Stretch(bl.rectTransform);
                 AddPulse(badge, 0.06f, 0f, 3f);
             }
-            MenuButton(col.transform, "UMALIS", Quit);
         }
 
         static void Quit()

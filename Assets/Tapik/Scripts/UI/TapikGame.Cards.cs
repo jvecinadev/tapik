@@ -138,7 +138,7 @@ namespace Tapik.UI
             // Effect text
             var panel = RBox(body.transform, new Color(0.04f, 0.03f, 0.05f, 0.74f), "TextBox", 2.5f); panel.raycastTarget = false;
             Anchor(panel.rectTransform, 0.07f, 0.055f, 0.93f, 0.372f);
-            var text = Label(panel.transform, RichCardText(card.Text), Mathf.RoundToInt(17 * s), new Color(0.95f, 0.92f, 0.86f), TextAnchor.MiddleCenter, true);
+            var text = Label(panel.transform, CardTextFor(card), Mathf.RoundToInt(17 * s), new Color(0.95f, 0.92f, 0.86f), TextAnchor.MiddleCenter, true);
             Stretch(text.rectTransform, 7 * s, 4 * s, 7 * s, 4 * s);
             text.lineSpacing = 0.95f;
 
@@ -167,7 +167,7 @@ namespace Tapik.UI
                 Icon(gem, Icons.Cross, new Color(0.85f, 0.6f, 0.9f), 20 * s);
                 return;
             }
-            bool cheaper = cost < card.BaseCost, dearer = cost > card.BaseCost;
+            bool cheaper = cost < card.BaseCost || (card.Upgraded && card.Def.UpCost < card.Def.Cost && cost <= card.BaseCost), dearer = cost > card.BaseCost;
             Color core = cheaper ? new Color(0.45f, 0.95f, 0.45f) : dearer ? new Color(1f, 0.45f, 0.4f) : new Color(1f, 0.7f, 0.24f);
             var glow = Box(gem, new Color(core.r, core.g, core.b, 0.55f), "Glow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
             Place(glow.rectTransform, 0.5f, 0.5f, 84 * s, 84 * s);
@@ -279,6 +279,39 @@ namespace Tapik.UI
             new[] { "Hina", "#ff9a8a" }, new[] { "Mahina", "#ff9a8a" }, new[] { "Marupok", "#ff9a8a" }, new[] { "Sugat", "#ff9a8a" },
             new[] { "Stun", "#ff9a8a" }, new[] { "Lakas", "#9be7a0" }, new[] { "Liksi", "#9be7a0" }, new[] { "HP", "#ff8080" },
         };
+
+        static readonly Color UpgradeGreen = new Color(0.49f, 1f, 0.54f);
+
+        /// <summary>Card text; on an upgraded card, every word the upgrade changed is bright green, and an upgrade
+        /// that only lowers the cost says so, so an upgrade is always visible on the card itself.</summary>
+        static string CardTextFor(CardInstance card)
+        {
+            var d = card.Def;
+            if (!card.Upgraded) return RichCardText(card.Text);
+            string cheaper = d.UpCost < d.Cost ? "<b><color=#7dff8a>Mas mura: " + d.Cost + " → " + d.UpCost + "</color></b>" : null;
+            if (d.UpText == d.Text) return RichCardText(d.Text) + (cheaper != null ? "\n" + cheaper : "");
+
+            // Longest common subsequence over words: words of the upgraded text outside it are the changes.
+            var a = d.Text.Split(' '); var b = d.UpText.Split(' ');
+            var L = new int[a.Length + 1, b.Length + 1];
+            for (int i = a.Length - 1; i >= 0; i--)
+                for (int j = b.Length - 1; j >= 0; j--)
+                    L[i, j] = a[i] == b[j] ? L[i + 1, j + 1] + 1 : Math.Max(L[i + 1, j], L[i, j + 1]);
+            var changed = new bool[b.Length];
+            for (int i = 0, j = 0; j < b.Length;)
+            {
+                if (i < a.Length && a[i] == b[j]) { i++; j++; }
+                else if (i < a.Length && L[i + 1, j] >= L[i, j + 1]) i++;
+                else { changed[j] = true; j++; }
+            }
+            var sb = new System.Text.StringBuilder();
+            for (int j = 0; j < b.Length; j++)
+            {
+                if (j > 0) sb.Append(' ');
+                sb.Append(changed[j] ? "<b><color=#7dff8a>" + b[j] + "</color></b>" : RichCardText(b[j]));
+            }
+            return sb.ToString();
+        }
 
         /// <summary>Numbers in bold gold, keywords in their colour.</summary>
         static string RichCardText(string t)

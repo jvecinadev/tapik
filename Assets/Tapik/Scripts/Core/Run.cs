@@ -17,6 +17,7 @@ namespace Tapik.Core
         public List<CardInstance> Cards;
         public List<RelicDef> RelicChoices;
         public bool Claimed;
+        public string Note;               // why this reward was given (e.g. the flawless-fight bonus)
 
         public string Label
         {
@@ -24,7 +25,7 @@ namespace Tapik.Core
             {
                 switch (Kind)
                 {
-                    case RewardKind.Barya: return Amount + " Barya";
+                    case RewardKind.Barya: return Amount + " Barya" + (Note != null ? " · " + Note : "");
                     case RewardKind.Potion: return "Potion: " + Potion.Name;
                     case RewardKind.Relic: return "Relic: " + Relic.Name;
                     case RewardKind.Cards: return "Add a card to your deck";
@@ -59,6 +60,7 @@ namespace Tapik.Core
         public PotionDef Potion;
         public int Price;
         public bool Sold;
+        public bool Sale;          // today's discount (half price)
         public string Name { get { return Kind == ShopKind.Card ? Card.Name : Kind == ShopKind.Relic ? Relic.Name : Potion.Name; } }
     }
 
@@ -83,12 +85,15 @@ namespace Tapik.Core
         public Screen Screen = Screen.CharacterSelect;
         public Combat Combat;
         CombatKind combatKind;
+        int combatStartHp;             // for the Walang Galos (flawless fight) bonus
+        public int FlawlessFights, BaryaEarned;
+        readonly List<int> seenEvents = new List<int>();
         public readonly List<Reward> Rewards = new List<Reward>();
         public ChoiceRequest Choice;   // deck-level choice (remove / upgrade / card reward)
         public List<BoonDef> Boons;
         public EventScene Event;
         public readonly List<ShopItem> Shop = new List<ShopItem>();
-        public bool ShopRemovalUsed;
+        public bool ShopRemovalUsed, ShopUpgradeUsed;
         public RelicDef TreasureRelic;
         public bool TreasureOpened;
         public string Notice;          // short message for the UI
@@ -113,6 +118,15 @@ namespace Tapik.Core
             R.Shuffle(pool);
             Boons = pool.Take(3).ToList();
             Screen = Screen.Boon;
+        }
+
+        /// <summary>Pamana (legacy): permanent bonuses bought with Kaluluwa between runs. The UI stores them and
+        /// applies them right after Start; the rules here only add what they are given.</summary>
+        public void ApplyLegacy(int barya, int maxHp, bool potion)
+        {
+            Barya += barya;
+            Player.MaxHp += maxHp; Player.Hp += maxHp;
+            if (potion) GainPotion(R.Pick(PotionDB.All));
         }
 
         public void ChooseBoon(BoonDef b)
@@ -169,7 +183,7 @@ namespace Tapik.Core
 
         public void StartCombat(List<EnemyDef> enemies, CombatKind kind)
         {
-            combatKind = kind;
+            combatKind = kind; combatStartHp = Player.Hp;
             Combat = new Combat(this, enemies, kind);
             Screen = Screen.Combat;
             Combat.Start();
@@ -200,13 +214,14 @@ namespace Tapik.Core
             switch (combatKind)
             {
                 case CombatKind.Normal:
-                    Rewards.Add(new Reward { Kind = RewardKind.Barya, Amount = R.Range(10, 20) + bonus });
+                    Rewards.Add(new Reward { Kind = RewardKind.Barya, Amount = R.Range(14, 24) + (Act - 1) * 6 + bonus });
                     if (R.Chance(0.40)) Rewards.Add(new Reward { Kind = RewardKind.Potion, Potion = R.Pick(PotionDB.All) });
                     Rewards.Add(new Reward { Kind = RewardKind.Cards, Cards = RollCards(3, 60, 37, 3) });
                     break;
                 case CombatKind.Elite:
                     ElitesDefeated++;
-                    Rewards.Add(new Reward { Kind = RewardKind.Barya, Amount = R.Range(25, 35) + bonus });
+                    Rewards.Add(new Reward { Kind = RewardKind.Barya, Amount = R.Range(32, 42) + (Act - 1) * 10 + bonus });
+                    if (R.Chance(0.35)) Rewards.Add(new Reward { Kind = RewardKind.Potion, Potion = R.Pick(PotionDB.All) });
                     Rewards.Add(new Reward { Kind = RewardKind.Relic, Relic = RandomRelic(null) });
                     Rewards.Add(new Reward { Kind = RewardKind.Cards, Cards = RollCards(3, 50, 40, 10) });
                     break;
@@ -226,17 +241,26 @@ namespace Tapik.Core
                     BossesDefeated++;
                     break;
             }
+            // Walang Galos: winning a fight without losing HP pays a bonus, a reason to play tight.
+            if ((combatKind == CombatKind.Normal || combatKind == CombatKind.Elite) && Player.Hp >= combatStartHp)
+            {
+                FlawlessFights++;
+                Rewards.Add(new Reward { Kind = RewardKind.Barya, Amount = combatKind == CombatKind.Elite ? 30 : 15, Note = "Walang galos!" });
+            }
             Rewards.RemoveAll(r => r.Kind == RewardKind.Relic && r.Relic == null);
         }
 
         public bool CanTakePotion { get { return Potions.Any(p => p == null); } }
+
+        /// <summary>Barya for skipping a card reward: keeping the deck lean is worth something.</summary>
+        public int SkipBarya { get { return 8 + 2 * Act; } }
 
         public void ClaimReward(Reward r)
         {
             if (r.Claimed || Choice != null) return;
             switch (r.Kind)
             {
-                case RewardKind.Barya: Barya += r.Amount; r.Claimed = true; break;
+                case RewardKind.Barya: Barya += r.Amount; BaryaEarned += r.Amount; r.Claimed = true; break;
                 case RewardKind.Potion:
                     if (!GainPotion(r.Potion)) { Notice = "Your potion slots are full. Drink or discard one first."; return; }
                     r.Claimed = true; break;
@@ -244,10 +268,10 @@ namespace Tapik.Core
                 case RewardKind.Cards:
                     Choice = new ChoiceRequest
                     {
-                        Prompt = "Choose a card to add to your deck (or skip).", Options = r.Cards, Min = 0, Max = 1,
+                        Prompt = "Choose a card to add to your deck, or skip it for " + SkipBarya + " Barya.", Options = r.Cards, Min = 0, Max = 1,
                         OnDone = picked =>
                         {
-                            if (picked.Count == 0) return;
+                            if (picked.Count == 0) { Barya += SkipBarya; r.Claimed = true; Notice = "You leave the cards and pocket " + SkipBarya + " Barya."; return; }
                             Deck.Add(picked[0]); r.Claimed = true;
                             Notice = picked[0].Name + " added to your deck.";
                         }
@@ -411,7 +435,7 @@ namespace Tapik.Core
 
         void OpenShop()
         {
-            Shop.Clear(); ShopRemovalUsed = false;
+            Shop.Clear(); ShopRemovalUsed = false; ShopUpgradeUsed = false;
             var attacks = CardDB.Pool.Where(c => c.Type == CardType.Attack && c.Rarity != Rarity.Rare).ToList();
             var others = CardDB.Pool.Where(c => c.Type != CardType.Attack && c.Rarity != Rarity.Rare).ToList();
             var rares = CardDB.PoolOf(Rarity.Rare);
@@ -429,8 +453,24 @@ namespace Tapik.Core
                 int p = r.Rarity == RelicRarity.Common ? 150 : r.Rarity == RelicRarity.Uncommon ? 200 : 250;
                 Shop.Add(new ShopItem { Kind = ShopKind.Relic, Relic = r, Price = Price(p) });
             }
-            for (int i = 0; i < 3; i++) Shop.Add(new ShopItem { Kind = ShopKind.Potion, Potion = R.Pick(PotionDB.All), Price = Price(50) });
+            for (int i = 0; i < 3; i++) Shop.Add(new ShopItem { Kind = ShopKind.Potion, Potion = R.Pick(PotionDB.All), Price = Price(40) });
+
+            // Tawad: one card or relic is half price today, so every visit is worth a look.
+            var onSale = R.Pick(Shop.Where(s => s.Kind != ShopKind.Potion).ToList());
+            onSale.Sale = true; onSale.Price /= 2;
             Screen = Screen.Merchant;
+        }
+
+        /// <summary>Hasa (sharpen): pay to upgrade one card, once per visit.</summary>
+        public int UpgradePrice { get { return Price(60 + 15 * (Act - 1)); } }
+
+        public bool CanBuyUpgrade { get { return !ShopUpgradeUsed && Barya >= UpgradePrice && Choice == null && Deck.Any(c => c.CanUpgrade); } }
+
+        public void BuyUpgrade()
+        {
+            if (!CanBuyUpgrade) return;
+            int price = UpgradePrice;
+            AskUpgradeCard(() => { Barya -= price; ShopUpgradeUsed = true; });
         }
 
         public void Buy(ShopItem item)
@@ -488,8 +528,14 @@ namespace Tapik.Core
 
         void OpenEvent()
         {
-            int which = R.Int(3);
+            // Events you have not met this run come first, so a run rarely repeats one.
+            const int EventCount = 8;
+            var fresh = Enumerable.Range(0, EventCount).Where(i => !seenEvents.Contains(i)).ToList();
+            if (fresh.Count == 0) { seenEvents.Clear(); fresh = Enumerable.Range(0, EventCount).ToList(); }
+            int which = R.Pick(fresh);
+            seenEvents.Add(which);
             var ev = new EventScene();
+            if (which >= 3) { OpenMoreEvents(which, ev); Event = ev; Screen = Screen.Event; return; }
             if (which == 0)
             {
                 ev.Title = "Pulupot ng Baging";
@@ -526,6 +572,121 @@ namespace Tapik.Core
             }
             Event = ev;
             Screen = Screen.Event;
+        }
+
+        void OpenMoreEvents(int which, EventScene ev)
+        {
+            switch (which)
+            {
+                case 3:
+                    ev.Title = "Sugal ng Tikbalang";
+                    ev.Text = "A Tikbalang squats by the road, flipping a coin. \"Taya ka?\" it grins.";
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Bet 40 Barya: an even chance to win 100.", Enabled = Barya >= 40,
+                        Act = () =>
+                        {
+                            Barya -= 40;
+                            if (R.Chance(0.5)) { Barya += 100; BaryaEarned += 100; ev.Result = "The coin lands your way. The Tikbalang laughs and pays 100 Barya."; }
+                            else ev.Result = "The coin lands wrong. The Tikbalang gallops off with your 40 Barya.";
+                        }
+                    });
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Bet your blood: lose 6 HP, an even chance at a relic.",
+                        Act = () =>
+                        {
+                            bool win = R.Chance(0.5);
+                            ev.Result = win ? "You win. The Tikbalang tosses you a trinket." : "You lose. The Tikbalang licks the cut and leaves.";
+                            if (win) GainRelic(RandomRelic(null));
+                            LoseHp(6);
+                        }
+                    });
+                    ev.Options.Add(new EventOption { Label = "Walk on.", Act = () => ev.Result = "You keep your coins and your blood." });
+                    break;
+
+                case 4:
+                    ev.Title = "Ang Albularyo";
+                    ev.Text = "An old healer tends a fire of herbs. She looks at your wounds, then at your coin pouch.";
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Hilot: pay 35 Barya, heal 20 HP.", Enabled = Barya >= 35,
+                        Act = () => { Barya -= 35; HealOutOfCombat(20); ev.Result = "Her hands are rough and warm. The pain fades."; }
+                    });
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Tawas: pay 60 Barya, remove a card from your deck.", Enabled = Barya >= 60 && Deck.Count > 0,
+                        Act = () => { Barya -= 60; ev.Result = "She reads the wax and draws something out of you."; AskRemoveCard(null); }
+                    });
+                    ev.Options.Add(new EventOption { Label = "Thank her and go.", Act = () => ev.Result = "She nods and returns to her fire." });
+                    break;
+
+                case 5:
+                    {
+                        ev.Title = "Naligaw na Mangangalakal";
+                        ev.Text = "A lost trader sits on his pack. \"Anything, for anything. I just want to go home.\"";
+                        var sellable = Relics.Where(r => r.Rarity != RelicRarity.Starter && r.Rarity != RelicRarity.Boss).ToList();
+                        ev.Options.Add(new EventOption
+                        {
+                            Label = "Buy a sealed bundle: 70 Barya for a random relic.", Enabled = Barya >= 70,
+                            Act = () => { Barya -= 70; GainRelic(RandomRelic(null)); ev.Result = "You cut the twine. Something old and useful is inside."; }
+                        });
+                        ev.Options.Add(new EventOption
+                        {
+                            Label = sellable.Count > 0 ? "Sell " + sellable[sellable.Count - 1].Name + " for 120 Barya." : "Sell a relic for 120 Barya (you have none to sell).",
+                            Enabled = sellable.Count > 0,
+                            Act = () =>
+                            {
+                                var r = sellable[sellable.Count - 1];
+                                Relics.Remove(r); Barya += 120; BaryaEarned += 120;
+                                ev.Result = "He weighs " + r.Name + " in his hand and pays without haggling.";
+                            }
+                        });
+                        ev.Options.Add(new EventOption { Label = "Point him home.", Act = () => ev.Result = "He thanks you and limps away." });
+                        break;
+                    }
+
+                case 6:
+                    ev.Title = "Batis ng Diwata";
+                    ev.Text = "A spring glows under the roots. Coins shine at the bottom, offerings from others before you.";
+                    ev.Options.Add(new EventOption { Label = "Drink: heal 12 HP.", Act = () => { HealOutOfCombat(12); ev.Result = "The water is cold and tastes of moonlight."; } });
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Offer 30 Barya: upgrade a card.", Enabled = Barya >= 30 && Deck.Any(c => c.CanUpgrade),
+                        Act = () => { Barya -= 30; ev.Result = "The coins sink, and something in your deck sharpens."; AskUpgradeCard(null); }
+                    });
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Bathe: +6 Max HP, but a Kapit clings to you.",
+                        Act = () => { Player.MaxHp += 6; Player.Hp += 6; Deck.Add(new CardInstance(CardDB.Get("kapit"))); ev.Result = "You rise stronger. A cold hand stays on your shoulder."; }
+                    });
+                    break;
+
+                default:
+                    ev.Title = "Bulong sa Dilim";
+                    ev.Text = "Something in the dark knows your name. It offers to teach you, for a price.";
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Listen: choose a rare card, lose 7 Max HP.",
+                        Act = () =>
+                        {
+                            Player.MaxHp = Math.Max(1, Player.MaxHp - 7); Player.Hp = Math.Min(Player.Hp, Player.MaxHp);
+                            ev.Result = "The whisper settles into your hands.";
+                            Choice = new ChoiceRequest
+                            {
+                                Prompt = "Choose a rare card to learn.", Options = RollCards(3, 0, 0, 100), Min = 1, Max = 1,
+                                OnDone = p => { Deck.Add(p[0]); Notice = p[0].Name + " added to your deck."; }
+                            };
+                        }
+                    });
+                    ev.Options.Add(new EventOption
+                    {
+                        Label = "Pay it 45 Barya instead: gain an uncommon relic.", Enabled = Barya >= 45,
+                        Act = () => { Barya -= 45; GainRelic(RandomRelic(RelicRarity.Uncommon)); ev.Result = "The voice takes the coins and leaves a gift."; }
+                    });
+                    ev.Options.Add(new EventOption { Label = "Cover your ears.", Act = () => ev.Result = "The whisper fades." });
+                    break;
+            }
         }
 
         public void ChooseEventOption(EventOption o)
