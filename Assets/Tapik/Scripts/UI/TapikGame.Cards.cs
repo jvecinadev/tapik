@@ -339,6 +339,12 @@ namespace Tapik.UI
             return id != null && artById.TryGetValue(id, out found) ? found : null;
         }
 
+        /// <summary>The full-body combat sprite for a character, from Resources/Characters/&lt;id&gt; (null if none).</summary>
+        static Sprite BattleArt(string id)
+        {
+            return id == null ? null : Resources.Load<Sprite>("Characters/" + id);
+        }
+
         /// <summary>A rect inside parent that keeps the sprite's aspect ratio, showing the sprite. Children anchor to the art itself.</summary>
         static Image ArtFrame(Transform parent, Sprite sprite, Color tint)
         {
