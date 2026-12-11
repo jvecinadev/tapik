@@ -51,6 +51,13 @@ namespace Tapik.UI
 
         void SetupScene()
         {
+            QualitySettings.vSyncCount = 1;          // steady frame pacing for the UI motion
+            Application.targetFrameRate = 60;        // used where vsync is unavailable
+            SetupCameraAndCanvas();
+        }
+
+        void SetupCameraAndCanvas()
+        {
             if (Camera.main == null)
             {
                 var cam = new GameObject("Main Camera").AddComponent<Camera>();
@@ -102,7 +109,12 @@ namespace Tapik.UI
 
             Stretch(Box(root, Bg, "Background").rectTransform);
 
-            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { paused = false; BuildMenuPage(); fx.SetAsLastSibling(); return; }
+            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect)
+            {
+                paused = false; BuildMenuPage();
+                Transition("menu:" + page, "", 1, 1);
+                fx.SetAsLastSibling(); return;
+            }
 
             var s = run.Screen;
             Backdrop(root, s == Tapik.Core.Screen.Combat ? 0.38f : s == Tapik.Core.Screen.Map ? 0.62f : 0.5f);
@@ -124,12 +136,14 @@ namespace Tapik.UI
                 case Tapik.Core.Screen.Victory: BuildEnd(body, true); break;
             }
 
+            int overlayFrom = root.childCount;
             if (!string.IsNullOrEmpty(run.Notice)) { Toast(run.Notice); run.Notice = null; }
 
             var choice = run.Choice ?? (s == Tapik.Core.Screen.Combat && run.Combat != null ? run.Combat.Pending : null);
             if (choice != null) BuildChoice(choice);
             else if (pileView != null) BuildPile();
             if (paused) BuildPause();
+            Transition(s + ":" + run.Act + ":" + (s == Tapik.Core.Screen.Map || run.Current == null ? 0 : run.Current.Floor), (choice != null ? "c" + choice.GetHashCode() : "") + (pileView ?? "") + (paused ? "p" + pausePage : ""), 1, overlayFrom);
             fx.SetAsLastSibling();
         }
 

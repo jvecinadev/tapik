@@ -208,7 +208,14 @@ namespace Tapik.UI
         {
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || run == null || busy) return;
+            if (kb == null) return;
+            if (kb.f11Key.wasPressedThisFrame) UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen;
+            if (run == null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame && page != Page.MainMenu) { page = Page.MainMenu; Refresh(); }
+                return;
+            }
+            if (busy) return;
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (!paused && (selectedCard != null || selectedPotion >= 0 || pileView != null || showLog))
@@ -253,6 +260,85 @@ namespace Tapik.UI
         {
             float s = Mathf.Lerp(transform.localScale.x, target, 1 - Mathf.Exp(-18 * Time.unscaledDeltaTime));
             transform.localScale = new Vector3(s, s, 1);
+        }
+    }
+}
+
+namespace Tapik.UI
+{
+    public partial class TapikGame
+    {
+        string lastBaseKey, lastOverlayKey;
+
+        /// <summary>Fades in what <see cref="Refresh"/> just built, but only when something actually changed:
+        /// a new screen fades (and settles from a slight zoom) as a whole; a newly opened overlay (choice, pile,
+        /// pause) fades on its own. Rebuilds of the same screen, like every combat action, stay instant.</summary>
+        void Transition(string baseKey, string overlayKey, int from, int overlayFrom)
+        {
+            int start = -1;
+            bool zoom = false;
+            if (baseKey != lastBaseKey) { start = from; zoom = !baseKey.StartsWith("Combat"); }
+            else if (overlayKey != lastOverlayKey && overlayKey != "") start = overlayFrom;
+            lastBaseKey = baseKey; lastOverlayKey = overlayKey;
+            if (start < 0) return;
+            for (int i = start; i < root.childCount; i++)
+            {
+                var c = root.GetChild(i);
+                if (c == fx || c.name == "Background") continue;
+                var fade = c.gameObject.AddComponent<FadeIn>();
+                fade.Zoom = zoom && c.name == "Body";   // the scenery only fades; the content settles in
+            }
+        }
+    }
+
+    /// <summary>Eases a freshly built element in: alpha 0 → 1 and an optional 1.5% zoom settle.</summary>
+    public class FadeIn : MonoBehaviour
+    {
+        public bool Zoom;
+        public float Duration = 0.26f;
+        CanvasGroup g; float t;
+
+        void Awake() { g = GetComponent<CanvasGroup>(); if (g == null) g = gameObject.AddComponent<CanvasGroup>(); g.alpha = 0; }
+
+        void Update()
+        {
+            t += Time.unscaledDeltaTime;
+            float k = Mathf.Clamp01(t / Duration);
+            float e = 1 - (1 - k) * (1 - k) * (1 - k);
+            g.alpha = e;
+            if (Zoom) { float s = Mathf.Lerp(1.015f, 1f, e); transform.localScale = new Vector3(s, s, 1); }
+            if (k >= 1) { if (Zoom) transform.localScale = Vector3.one; Destroy(this); }
+        }
+    }
+
+    /// <summary>Tactile feedback for every button: eases up a touch on hover and dips when pressed.
+    /// It multiplies whatever scale the element already has, so it composes with pulses.</summary>
+    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
+    {
+        Button button; bool over, down, init;
+        float f = 1; Vector3 baseScale, written;
+
+        void Start()
+        {
+            if (GetComponent<CardHover>() != null || GetComponent<CardMotion>() != null) { Destroy(this); return; }
+            button = GetComponent<Button>();
+        }
+
+        public void OnPointerEnter(PointerEventData e) { over = true; }
+        public void OnPointerExit(PointerEventData e) { over = false; down = false; }
+        public void OnPointerDown(PointerEventData e) { down = true; }
+        public void OnPointerUp(PointerEventData e) { down = false; }
+
+        void LateUpdate()
+        {
+            var cur = transform.localScale;
+            if (!init || cur != written) baseScale = cur;   // someone else (a pulse, a fade) set the scale this frame
+            init = true;
+            bool live = button == null || button.interactable;
+            float target = !live ? 1 : down ? 0.965f : over ? 1.035f : 1;
+            f = Mathf.Lerp(f, target, 1 - Mathf.Exp(-22 * Time.unscaledDeltaTime));
+            written = baseScale * f;
+            transform.localScale = written;
         }
     }
 }

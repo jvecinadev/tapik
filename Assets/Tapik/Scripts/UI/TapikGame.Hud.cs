@@ -168,6 +168,7 @@ namespace Tapik.UI
         void BuildPause()
         {
             if (pausePage == "book") { BuildCardBook(() => pausePage = "menu"); return; }
+            if (pausePage == "help") { BuildHelp(() => pausePage = "menu"); return; }
 
             var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.82f), "Pause");
             Stretch(dim.rectTransform);
@@ -195,13 +196,14 @@ namespace Tapik.UI
                 return;
             }
 
-            prt.sizeDelta = new Vector2(640, 600);
+            prt.sizeDelta = new Vector2(640, 690);
             var head = Title(col.transform, "N A K A H I N T O", 50);
             Size(head, 560, 76);
             Size(Label(col.transform, run.Character.Name + "  ·  " + ActName(run.Act), 22, TextDim), 560, 34);
             var orn = Box(col.transform, GoldDim, "Line"); orn.raycastTarget = false; Size(orn, 380, 2);
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
+            PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
             PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }
@@ -221,7 +223,8 @@ namespace Tapik.UI
             var glow = Box(med.transform, new Color(1f, 0.75f, 0.35f, 0.18f), "Glow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
             Stretch(glow.rectTransform, -14, -14, -14, -14);
             Icon(med.transform, Icons.Ring, danger ? new Color(0.95f, 0.45f, 0.4f) : Gold, 54);
-            Icon(med.transform, icon, danger ? new Color(1f, 0.6f, 0.55f) : Gold, 24);
+            if (icon != null) Icon(med.transform, icon, danger ? new Color(1f, 0.6f, 0.55f) : Gold, 24);
+            else { var q = Label(med.transform, "<b>?</b>", 30, Gold); Stretch(q.rectTransform, 0, 0, 0, 2); }
 
             var t = Label(b.transform, "<b>" + title + "</b>", 28, TextMain, TextAnchor.MiddleLeft);
             Stretch(t.rectTransform, 92, 0, 20, 0);
