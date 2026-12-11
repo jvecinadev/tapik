@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tapik: Balik ng Kadiliman, a roguelike deckbuilder built in Unity from the team's GDD V6. Game terms are Filipino (Lakas, Hina, Kalasag, Barya, Manindot...); keep them as they are. The README lists the design decisions made where the GDD was silent. Check it before changing those behaviors.
 
-- Unity **6000.6.10f1**, URP 2D Renderer, uGUI, new Input System.
+- Unity **6000.6.11f1**, URP 2D Renderer, uGUI, new Input System.
 - The only scene is `Assets/Scenes/SampleScene.unity`, but the game needs nothing from it (see below).
 - Art is placeholder: colored boxes and text. Each card has an empty `ArtSlot` box.
 
@@ -57,6 +57,7 @@ There are two layers with a strict boundary:
 - `TapikGame.Rewards.cs`: the Tagumpay screen (one large card per reward, card-reward fan preview, boss relic row, "Kunin Lahat"). `BuildChoice` shows up to 5 options as a centred row of large cards with separate Skip / Confirm.
 - `TapikGame.Items.cs`: potion slots, relic medallions and the "Mga Dala" panel (`pileView == "items"`, key I/Tab) with drink/discard and full relic text.
 - `TapikGame.Hud.cs` holds the in-run top bar, relic and potion badges, and the pause menu (Esc). `ItemArt.cs` paints the relic and potion art in code (a sprite named after the item id in `CardArt` replaces it). `ThingArt.cs` (`Icons.Thing(id)`) paints everything else that used to be a generic icon: coins, boons, rest, merchant, shrine, treasure and end-screen art, and the curse and status cards (`card_kapit`, `card_sumpa`, `card_hilo`). Card art windows use a stencil `Mask`, not `RectMask2D`, so they clip correctly when cards tilt in the hand.
+- The player's full-body battle sprite (`Resources/Characters/<id>`) is a `RiggedSprite` (`RiggedSprite.cs`): a grid mesh whose arms bend at shoulder and elbow and whose upper body breathes and sways. Rig points per character are in `CharacterRig.Get` (measured on a 1659x2212 frame, y down); new art needs its own entry or it only breathes. Anim drives arm poses with `ArmPose` (`WindUp`/`Strike` in `Lunge`, `Guarding` in `Brace`/`Guard`). `TapikGame.Attacks.cs` gives each hero their own attack (`PlayerAttack`: melee lunges with smoke/fire, or `Cast` with projectiles from `RiggedSprite.HandWorld`) and impact (`PlayerHitFx`, used for the player's Hit events on enemies).
 - `Creatures.cs` gives every enemy id a procedural look (an SDF silhouette, colours, and eye/mouth positions), which `CreatureFigure` draws. A sprite named after the enemy id in `CardArt` replaces it.
 - `Icons.cs` draws every icon (heart, coin, sword, map nodes…) from signed-distance shapes, plus the 9-sliced rounded sprite `UIKit.Btn`/`RBox` use. Prefer icons + tooltips over on-screen text.
 - `UIKit` holds static helpers (`Box`, `Label`, `Stretch`, `MakeRect`, colors) that build uGUI elements in code.
