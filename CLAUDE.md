@@ -38,6 +38,8 @@ There are two layers with a strict boundary:
 **`Assets/Tapik/Scripts/UI/` (namespace `Tapik.UI`)** contains only presentation.
 - `TapikGame` bootstraps itself with `[RuntimeInitializeOnLoadMethod]` in any scene (turn this off with `TapikGame.AutoStart = false`). It creates the camera, the Canvas (reference resolution 1920x1080) and the EventSystem from code. There are no prefabs and no scene-authored UI.
 - `Refresh()` destroys the whole UI and rebuilds it from the `Run` state after every action, with a `BuildX` method for each `Screen`. To add a screen, add a `Screen` enum value in Core, a case in `Refresh()`, and a case in the simulator's `Step()`.
+- Before a run starts (`run == null`), the screen is chosen by a UI-only `Page` (main menu, character select, Card Book) in `TapikGame.Menu.cs`, a partial of `TapikGame`. The menu backdrop (sky, moon, trees, fireflies) is drawn from textures generated in code; there are no art assets for it.
+- Card and character art is loaded from `Assets/Resources/CardArt`: sprites named by card code (A01…) or character id (kapre…). Cards with no sprite fall back to the placeholder face.
 - `UIKit` holds static helpers (`Box`, `Label`, `Stretch`, `MakeRect`, colors) that build uGUI elements in code.
 
 `Tools/Simulator/Simulator.cs` is outside `Assets/` on purpose, so Unity doesn't compile it. Its `Step()` method is a bot that handles every `Screen`. Keep it in sync when you add screens, reward kinds or choice flows, or it will report "Run stuck".
