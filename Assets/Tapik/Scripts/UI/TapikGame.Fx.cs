@@ -96,13 +96,13 @@ namespace Tapik.UI
         readonly List<Floater> floaters = new List<Floater>();
 
         /// <summary>A number that rises from the centre of <paramref name="at"/> and fades out.</summary>
-        void SpawnFloater(RectTransform at, string text, Color c, float dx = 0)
+        void SpawnFloater(RectTransform at, string text, Color c, float dx = 0, int size = 54)
         {
             Canvas.ForceUpdateCanvases();
             var corners = new Vector3[4];
             at.GetWorldCorners(corners);
             Vector2 center = fx.InverseTransformPoint((corners[0] + corners[2]) / 2);
-            var t = Label(fx, "<b>" + text + "</b>", 54, c);
+            var t = Label(fx, "<b>" + text + "</b>", size, c);
             var o = t.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0, 0, 0.95f); o.effectDistance = new Vector2(3, -3);
             var rt = t.rectTransform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.sizeDelta = new Vector2(300, 80);
             var start = center + new Vector2(dx, floaters.Count % 3 * 22);
@@ -198,6 +198,7 @@ namespace Tapik.UI
             {
                 var tc = toast.color; tc.a = Mathf.Clamp01(3.2f - (t - toastAt)); toast.color = tc;
             }
+            BusyWatchdog();
             HandleKeys();
         }
 
@@ -207,7 +208,7 @@ namespace Tapik.UI
         {
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || run == null) return;
+            if (kb == null || run == null || busy) return;
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (selectedCard != null || selectedPotion >= 0 || pileView != null || showLog)
@@ -219,11 +220,11 @@ namespace Tapik.UI
             }
             var c = run.Combat;
             if (run.Screen != Tapik.Core.Screen.Combat || c == null || c.Over || run.Choice != null || c.Pending != null || pileView != null) return;
-            if (kb.eKey.wasPressedThisFrame) { EndTurnClick(); Refresh(); return; }
+            if (kb.eKey.wasPressedThisFrame) { EndTurnClick(); return; }
             for (int i = 0; i < 10; i++)
             {
                 if (!kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame) continue;
-                if (i < c.Hand.Count) { ClickCard(c.Hand[i]); Refresh(); }
+                if (i < c.Hand.Count) { ClickCard(c.Hand[i]); if (!busy) Refresh(); }
                 return;
             }
 #endif

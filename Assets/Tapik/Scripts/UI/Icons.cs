@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Tapik.UI
 {
-    public static class Icons
+    public static partial class Icons
     {
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
