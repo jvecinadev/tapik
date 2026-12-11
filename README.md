@@ -61,7 +61,10 @@ All of these are easy to change. Bring them to the team.
 | Summons | Capped at 4 enemies on screen. Minions flee when their boss dies. |
 | Status timing | Hina, Mahina and Marupok tick down at the end of their owner's turn. Sugat ticks at the start of its owner's turn. |
 | Darkness levels | Selectable from the start. The GDD says they unlock after the first win. |
-| Kaluluwa | Shown at the end of each run but not saved (it's a suggestion in the GDD). |
+| Kaluluwa | Saved between runs and spent on **Pamana**, permanent starting bonuses: +20 Barya, +4 Max HP per level (3 levels each) and a starting potion. Stored in PlayerPrefs by the UI; Core only sees `Run.ApplyLegacy`. |
+| Merchant frequency | GDD 6.2 gives merchants 5%. Raised to 10% (combat 45 → 40), plus one guaranteed merchant node on floors 6 and 12 of every Act, so Barya has somewhere to go. |
+| Barya economy | Normal fights pay 14–24 (+6 per Act), elites 32–42 (+10 per Act) and may drop a potion. **Walang Galos**: winning a normal/elite fight without losing HP pays +15 / +30. Skipping a card reward pays 8 + 2×Act. Each merchant visit puts one card or relic at half price (**Tawad**) and offers **Hasa** (pay 60 + 15×(Act−1) to upgrade a card, once per visit). Potions cost 40. |
+| Events | Five events added to the GDD's three: Sugal ng Tikbalang (gamble), Ang Albularyo (heal or remove for Barya), Naligaw na Mangangalakal (buy a relic bundle or sell a relic), Batis ng Diwata, Bulong sa Dilim. Events you haven't seen this run come first. |
 | Turn flow (UI) | Plan, then fight, like Axie Infinity: clicking a card queues it (spending planned Energy) and nothing resolves until **Lumaban!** / End Turn. Queued cards then play in order, then enemies act. If the queued cards drew new playable cards, you get another planning step before the enemy turn. Rules are unchanged: each queued card still goes through `Run.PlayCard` when its turn comes, so the simulator is unaffected. |
 
 ## Balance note

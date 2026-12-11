@@ -161,6 +161,7 @@ namespace Tapik.UI
         void Update()
         {
             AudioWatch();
+            WatchUpgrades();
             UpdateFx();
         }
 

@@ -265,6 +265,7 @@ namespace Tapik.UI
                 {
                     run = new Run();
                     run.Start(c, darkness, Environment.TickCount);
+                    Legacy.ApplyTo(run);
                 }));
                 Size(b, 280, 640);
                 Frame(b.transform, GoldDim, 2);
@@ -632,12 +633,13 @@ namespace Tapik.UI
             grid.padding = new RectOffset(16, 16, 16, 16);
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
+            bool popNow = req != poppedFor; poppedFor = req; int popIndex = 0;
             foreach (var o in req.Options)
             {
                 var opt = o;
                 var shown = req.PreviewUpgrade ? new CardInstance(o.Def, true) : o;
                 bool sel = picked.Contains(o);
-                CardView(content, shown, grid.cellSize.x, grid.cellSize.y, shown.BaseCost, true, sel, Do(() =>
+                var choiceCard = CardView(content, shown, grid.cellSize.x, grid.cellSize.y, shown.BaseCost, true, sel, Do(() =>
                 {
                     if (picked.Contains(opt)) picked.Remove(opt);
                     else
@@ -646,10 +648,13 @@ namespace Tapik.UI
                         if (picked.Count < req.Max) picked.Add(opt);
                     }
                 }));
+                if (popNow) choiceCard.gameObject.AddComponent<PopIn>().Delay = 0.04f + popIndex * 0.06f;
+                popIndex++;
             }
 
             bool ok = picked.Count >= req.Min && picked.Count <= req.Max;
-            string label = picked.Count == 0 && req.Min == 0 ? "Skip" : "Confirm (" + picked.Count + "/" + req.Max + ")";
+            bool paidSkip = req.Prompt != null && req.Prompt.Contains("skip it for");
+            string label = picked.Count == 0 && req.Min == 0 ? (paidSkip ? "Laktawan  +" + run.SkipBarya + " Barya" : "Skip") : "Confirm (" + picked.Count + "/" + req.Max + ")";
             var cb = GoButton(dim.transform, label, Do(() =>
             {
                 var list = new List<CardInstance>(picked);
@@ -786,7 +791,7 @@ namespace Tapik.UI
                 if (it.Sold) { Size(Label(cc.transform, "Sold", 26, TextDim), 190, 340); continue; }
                 bool afford = run.Barya >= it.Price;
                 CardView(cc.transform, it.Card, 222, 330, it.Card.BaseCost, afford, false, Do(() => run.Buy(item)));
-                PriceTag(cc.transform, it.Price, afford);
+                PriceTag(cc.transform, it.Price, afford, it.Sale);
             }
 
             var row2 = HRow(body, 18, TextAnchor.MiddleCenter);
@@ -801,7 +806,7 @@ namespace Tapik.UI
                 var tile = Tile(cc.transform, icon, ic, it.Name, null, new Color(0.15f, 0.11f, 0.19f, 0.95f), Do(() => run.Buy(item)), 190, 190, afford);
                 Tip(tile, "<b>" + it.Name + "</b>\n" + (it.Kind == ShopKind.Relic ? it.Relic.Text : it.Potion.Text) + (it.Sold ? "\n<color=#8f8a86>Sold</color>" : ""));
                 if (it.Sold) Size(Label(cc.transform, "Sold", 22, TextDim), 190, 40);
-                else PriceTag(cc.transform, it.Price, run.Barya >= it.Price);
+                else PriceTag(cc.transform, it.Price, run.Barya >= it.Price, it.Sale);
             }
             // Card removal
             var rc = VCol(row2.transform, 6);
@@ -811,15 +816,24 @@ namespace Tapik.UI
             if (run.ShopRemovalUsed) Size(Label(rc.transform, "Used", 22, TextDim), 190, 40);
             else PriceTag(rc.transform, run.RemovalPrice, run.Barya >= run.RemovalPrice);
 
+            // Hasa: pay to upgrade a card
+            var hc = VCol(row2.transform, 6);
+            bool anyUp = run.Deck.Any(d => d.CanUpgrade);
+            var hasa = Tile(hc.transform, Icons.Thing("pagpapala"), Color.white, "Hasa", null, new Color(0.1f, 0.16f, 0.12f, 0.95f), Do(() => run.BuyUpgrade()), 190, 190, run.CanBuyUpgrade);
+            Tip(hasa, "<b>Hasa</b>  ·  sharpen\nUpgrade 1 card in your deck." + (run.ShopUpgradeUsed ? "\n<color=#8f8a86>Already used here.</color>" : !anyUp ? "\n<color=#8f8a86>No card can be upgraded.</color>" : ""));
+            if (run.ShopUpgradeUsed) Size(Label(hc.transform, "Used", 22, TextDim), 190, 40);
+            else PriceTag(hc.transform, run.UpgradePrice, run.Barya >= run.UpgradePrice);
+
             var leave = Btn(body, "<b>Leave</b>", ButtonCol, Do(() => run.ReturnToMap()), 28);
             Place((RectTransform)leave.transform, 0.5f, 0.05f, 240, 66);
             Frame(leave.transform, GoldDim, 1);
         }
 
-        static void PriceTag(Transform parent, int price, bool afford)
+        static void PriceTag(Transform parent, int price, bool afford, bool sale = false)
         {
-            var tag = RBox(parent, new Color(0.05f, 0.04f, 0.07f, 0.9f), "Price", 2.5f);
-            Size(tag, 130, 40);
+            var tag = RBox(parent, sale ? new Color(0.32f, 0.08f, 0.06f, 0.95f) : new Color(0.05f, 0.04f, 0.07f, 0.9f), "Price", 2.5f);
+            if (sale) { Frame(tag.transform, new Color(1f, 0.55f, 0.4f, 0.8f), 1.5f); var badge = Label(tag.transform, "<b>TAWAD -50%</b>", 15, new Color(1f, 0.75f, 0.6f), TextAnchor.MiddleRight); Stretch(badge.rectTransform, 0, 0, 10, 0); }
+            Size(tag, sale ? 210 : 130, 40);
             var c = Coin(tag.transform, 28); c.anchorMin = c.anchorMax = new Vector2(0, 0.5f); c.anchoredPosition = new Vector2(24, 0);
             var t = Label(tag.transform, "<b>" + price + "</b>", 24, afford ? Gold : Danger, TextAnchor.MiddleLeft);
             Stretch(t.rectTransform, 46, 0, 6, 0);
@@ -933,12 +947,26 @@ namespace Tapik.UI
             Stat(stats.transform, Icons.Thing("skull"), Color.white, run.BossesDefeated.ToString(), "Bosses defeated", 130);
             Stat(stats.transform, Icons.Cards, TextMain, run.Deck.Count.ToString(), "Deck size", 130);
             Stat(stats.transform, Icons.Relic("agimat"), Color.white, run.Relics.Count.ToString(), "Relics", 130);
-            Stat(stats.transform, Icons.Thing("kaluluwa"), Color.white, run.Kaluluwa.ToString(), "<b>Kaluluwa earned</b>\nSouls from this run (meta progression is a GDD suggestion; not saved yet).", 140);
+            Stat(stats.transform, Icons.Thing("coin"), Color.white, run.FlawlessFights.ToString(), "<b>Walang galos</b>\nFights won without losing HP.", 130);
+
+            // Souls banked into the Pamana: the reason to start another run.
+            BankIfFinished(won);
+            var bank = RBox(col.transform, new Color(0.06f, 0.07f, 0.13f, 0.92f), "Bank", 2f);
+            Size(bank, 760, 92);
+            Frame(bank.transform, new Color(0.55f, 0.75f, 1f, 0.55f), 1.5f);
+            var bi = Icon(bank.transform, Icons.Thing("kaluluwa"), Color.white, 74).rectTransform;
+            bi.anchorMin = bi.anchorMax = new Vector2(0, 0.5f); bi.anchoredPosition = new Vector2(56, 0);
+            var bt = Label(bank.transform, "<b>+" + run.Kaluluwa + " Kaluluwa</b>" + (lastRunRecord ? "   <color=#f2c75a><b>BAGONG REKORD!</b></color>" : "")
+                + "\n<size=19><color=#9fb4d8>Kabuuan: " + Legacy.Souls + "  ·  spend them on Pamana for permanent bonuses</color></size>", 32, new Color(0.86f, 0.93f, 1f), TextAnchor.MiddleLeft);
+            Stretch(bt.rectTransform, 110, 0, 20, 0);
+            if (lastRunRecord) AddPulse(bank, 0.02f, 0f, 2.5f);
 
             var endRow = HRow(col.transform, 24);
             GoButton(endRow.transform, "New Run", Do(() => { run = null; page = Page.CharacterSelect; selectedCard = null; selectedPotion = -1; pileView = null; }), 320, 84);
             var mm = Btn(endRow.transform, "<b>Main Menu</b>", ButtonCol, Do(() => { run = null; page = Page.MainMenu; selectedCard = null; selectedPotion = -1; pileView = null; }), 30);
             Size(mm, 320, 84); Frame(mm.transform, GoldDim, 1);
+            var pam = Btn(endRow.transform, "<b>Pamana</b>", new Color(0.16f, 0.22f, 0.36f, 0.95f), Do(() => { run = null; page = Page.Legacy; selectedCard = null; selectedPotion = -1; pileView = null; }), 30);
+            Size(pam, 260, 84); Frame(pam.transform, new Color(0.55f, 0.75f, 1f, 0.6f), 1);
         }
     }
 }

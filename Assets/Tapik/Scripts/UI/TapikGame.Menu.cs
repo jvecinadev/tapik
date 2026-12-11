@@ -13,7 +13,7 @@ namespace Tapik.UI
 {
     public partial class TapikGame
     {
-        enum Page { MainMenu, CharacterSelect, CardBook, Help, Settings }
+        enum Page { MainMenu, CharacterSelect, CardBook, Help, Settings, Legacy }
         Page page = Page.MainMenu;
 
         // Card Book state
@@ -34,6 +34,7 @@ namespace Tapik.UI
                 case Page.CardBook: BuildCardBook(); break;
                 case Page.Help: BuildHelp(() => page = Page.MainMenu); break;
                 case Page.Settings: BuildSettings(() => page = Page.MainMenu); break;
+                case Page.Legacy: BuildLegacy(); break;
                 case Page.CharacterSelect:
                     Backdrop(root, 0.55f);
                     BuildTitle();
@@ -49,39 +50,101 @@ namespace Tapik.UI
 
         // ========================== Main menu ==========================
 
+        static Sprite logoSprite;
+
+        /// <summary>The game logo from Resources/Branding (null if it is missing: the menu then draws the title as text).</summary>
+        static Sprite Logo()
+        {
+            if (logoSprite != null) return logoSprite;
+            var tex = Resources.Load<Texture2D>("Branding/tapik_logo");
+            if (tex == null) return null;
+            logoSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100);
+            return logoSprite;
+        }
+
+        // Main menu: one clear primary action (MAGLARO), four secondary destinations as tiles, quit tucked away.
         void BuildMainMenu()
         {
             Backdrop(root, 0f);
 
-            var title = Label(root, "<b>T A P I K</b>", 150, Gold);
-            Anchor(title.rectTransform, 0, 0.66f, 1, 0.9f);
-            Glowing(title, new Color(0.55f, 0.12f, 0.08f, 0.9f));
-
-            var sub = Label(root, "B A L I K   N G   K A D I L I M A N", 34, new Color(0.93f, 0.62f, 0.5f));
-            Anchor(sub.rectTransform, 0, 0.6f, 1, 0.66f);
-            Glowing(sub, new Color(0, 0, 0, 0.85f));
-
-            Ornament(root, 0.5f, 0.585f, 520);
-
-            var tag = Label(root, "<i>“Ang dilim ang iyong sandata.”</i>", 26, new Color(0.8f, 0.76f, 0.7f, 0.85f));
-            Anchor(tag.rectTransform, 0, 0.52f, 1, 0.57f);
-
-            var col = VCol(root, 18, TextAnchor.UpperCenter);
-            Anchor((RectTransform)col.transform, 0.35f, 0.02f, 0.65f, 0.51f);
-            col.spacing = 14;
-            MenuButton(col.transform, "MAGLARO", Do(() => page = Page.CharacterSelect));
-            MenuButton(col.transform, "AKLAT NG BARAHA", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
-            var help = MenuButton(col.transform, "PAANO MAGLARO", Do(() => { page = Page.Help; helpTab = 0; }));
-            if (!HelpSeen)
+            // ---- Logo ----
+            var logo = Logo();
+            var logoHold = MakeRect("Logo", root);
+            Place(logoHold, 0.5f, 0.69f, 1040, 520);
+            if (logo != null)
             {
-                var badge = RBox(help.transform, Ember, "New", 4f); badge.raycastTarget = false;
-                var brt2 = badge.rectTransform; brt2.anchorMin = brt2.anchorMax = new Vector2(1, 1); brt2.sizeDelta = new Vector2(76, 30); brt2.anchoredPosition = new Vector2(-30, -2);
-                var bl = Label(badge.transform, "<b>BAGO</b>", 16, Color.white); Stretch(bl.rectTransform);
+                var li = Icon(logoHold, logo, Color.white, 1040);
+                li.rectTransform.sizeDelta = new Vector2(1040, 520);
+                li.preserveAspect = true;
+                AddDrift(li.rectTransform, null, new Vector2(0, 5), 0.35f, 0, 0);
+            }
+            else
+            {
+                var title = Label(logoHold, "<b>T A P I K</b>", 150, Gold); Stretch(title.rectTransform, 0, 120, 0, 0);
+                Glowing(title, new Color(0.55f, 0.12f, 0.08f, 0.9f));
+                var sub = Label(logoHold, "B A L I K   N G   K A D I L I M A N", 34, new Color(0.93f, 0.62f, 0.5f)); Stretch(sub.rectTransform, 0, 40, 0, 400);
+            }
+
+            var tag = Label(root, "<i>“Ang dilim ang iyong sandata.”</i>", 24, new Color(0.8f, 0.76f, 0.7f, 0.8f));
+            Place(tag.rectTransform, 0.5f, 0.435f, 900, 40);
+
+            // ---- Primary action ----
+            var playGlow = Box(root, new Color(1f, 0.45f, 0.25f, 0.35f), "PlayGlow"); playGlow.sprite = Tex.Glow; playGlow.raycastTarget = false;
+            Place(playGlow.rectTransform, 0.5f, 0.335f, 760, 230);
+            AddPulse(playGlow, 0.05f, 0.4f, 1.6f);
+            var play = Btn(root, null, new Color(0.5f, 0.14f, 0.1f, 1f), Do(() => page = Page.CharacterSelect));
+            Place((RectTransform)play.transform, 0.5f, 0.335f, 540, 104);
+            Frame(play.transform, Gold, 2.5f);
+            var pl = Label(play.transform, "<b>MAGLARO</b>", 44, new Color(1f, 0.93f, 0.8f));
+            Stretch(pl.rectTransform); Glowing(pl, new Color(0.25f, 0.03f, 0.02f, 0.9f));
+            var pIcon = Icon(play.transform, Icons.Play, Gold, 30).rectTransform;
+            pIcon.anchorMin = pIcon.anchorMax = new Vector2(0, 0.5f); pIcon.anchoredPosition = new Vector2(58, 0);
+
+            if (Legacy.Runs > 0)
+            {
+                var info = Label(root, "Takbo " + Legacy.Runs + "   ·   Panalo " + Legacy.Wins + "   ·   Pinakamataas " + Legacy.Best, 19, new Color(0.75f, 0.72f, 0.68f, 0.75f));
+                Place(info.rectTransform, 0.5f, 0.268f, 900, 30);
+            }
+
+            // ---- Secondary destinations ----
+            var row = HRow(root, 22, TextAnchor.MiddleCenter);
+            Place((RectTransform)row.transform, 0.5f, 0.14f, 1100, 150);
+            MenuTile(row.transform, Icons.Book, Gold, "Aklat ng Baraha", "card book", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }), false);
+            MenuTile(row.transform, Icons.Thing("kaluluwa"), Color.white, "Pamana", Legacy.Souls + " Kaluluwa", Do(() => page = Page.Legacy), false);
+            MenuTile(row.transform, null, Gold, "Paano Maglaro", "how to play", Do(() => { page = Page.Help; helpTab = 0; }), !HelpSeen);
+            MenuTile(row.transform, Icons.Gear, Gold, "Mga Setting", "sound, screen", Do(() => page = Page.Settings), false);
+
+            // ---- Corners ----
+            SoulChip(root, 1, 1, -30, -26);
+            var quit = Btn(root, null, new Color(0.12f, 0.08f, 0.12f, 0.85f), Quit);
+            var qrt = (RectTransform)quit.transform; qrt.anchorMin = qrt.anchorMax = new Vector2(0, 0); qrt.pivot = new Vector2(0, 0);
+            qrt.sizeDelta = new Vector2(170, 52); qrt.anchoredPosition = new Vector2(26, 18);
+            Frame(quit.transform, GoldDim, 1);
+            var qi = Icon(quit.transform, Icons.Door, TextDim, 22).rectTransform; qi.anchorMin = qi.anchorMax = new Vector2(0, 0.5f); qi.anchoredPosition = new Vector2(30, 0);
+            var ql = Label(quit.transform, "Umalis", 22, TextDim, TextAnchor.MiddleLeft); Stretch(ql.rectTransform, 54, 0, 8, 0);
+        }
+
+        /// <summary>A secondary main-menu destination: icon over a two-line label.</summary>
+        void MenuTile(Transform parent, Sprite icon, Color iconCol, string title, string sub, Action onClick, bool isNew)
+        {
+            var b = Btn(parent, null, new Color(0.09f, 0.065f, 0.12f, 0.92f), onClick);
+            var cb = b.colors; cb.highlightedColor = new Color(1.5f, 1.3f, 1.2f, 1f); b.colors = cb;
+            Size(b, 255, 140);
+            Frame(b.transform, GoldDim, 1.5f);
+            var ih = MakeRect("Icon", b.transform); Place(ih, 0.5f, 0.66f, 54, 54);
+            if (icon != null) Icon(ih, icon, iconCol, 50);
+            else { var q = Label(ih, "<b>?</b>", 46, iconCol); Stretch(q.rectTransform); }
+            var t = Label(b.transform, "<b>" + title + "</b>\n<size=15><color=#a89c8c>" + sub + "</color></size>", 22, TextMain);
+            Place(t.rectTransform, 0.5f, 0.24f, 245, 56);
+            if (isNew)
+            {
+                var badge = RBox(b.transform, Ember, "New", 4f); badge.raycastTarget = false;
+                var brt = badge.rectTransform; brt.anchorMin = brt.anchorMax = new Vector2(1, 1); brt.sizeDelta = new Vector2(70, 28); brt.anchoredPosition = new Vector2(-34, -2);
+                var bl = Label(badge.transform, "<b>BAGO</b>", 15, Color.white); Stretch(bl.rectTransform);
                 AddPulse(badge, 0.06f, 0f, 3f);
             }
-            MenuButton(col.transform, "MGA SETTING", Do(() => page = Page.Settings));
-            MenuButton(col.transform, "UMALIS", Quit);
         }
+
 
         static void Quit()
         {

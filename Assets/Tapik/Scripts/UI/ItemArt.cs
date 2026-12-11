@@ -134,6 +134,19 @@ namespace Tapik.UI
         public static Sprite Pause { get { return Get("pause", p => Min(Box(p, -0.3f, 0, 0.16f, 0.62f, 0.07f), Box(p, 0.3f, 0, 0.16f, 0.62f, 0.07f))); } }
         public static Sprite Play { get { return Get("play", p => Tri(p, V(-0.45f, -0.65f), V(-0.45f, 0.65f), V(0.7f, 0))); } }
         public static Sprite Book { get { return Get("book", p => Min(Max(Box(p, -0.42f, 0, 0.4f, 0.66f, 0.08f), -Box(p, -0.42f, 0, 0.24f, 0.5f)), Max(Box(p, 0.42f, 0, 0.4f, 0.66f, 0.08f), -Box(p, 0.42f, 0, 0.24f, 0.5f)), Box(p, -0.42f, 0.14f, 0.16f, 0.07f), Box(p, 0.42f, 0.14f, 0.16f, 0.07f), Box(p, -0.42f, -0.16f, 0.16f, 0.07f), Box(p, 0.42f, -0.16f, 0.16f, 0.07f))); } }
+        public static Sprite Gear
+        {
+            get
+            {
+                return Get("gear", p =>
+                {
+                    float teeth = 9;
+                    for (int i = 0; i < 8; i++) teeth = Mathf.Min(teeth, Box(Rot(p, 0, 0, i * 45), 0, 0.68f, 0.15f, 0.17f, 0.03f));
+                    return Mathf.Max(Mathf.Min(Circle(p, 0, 0, 0.58f), teeth), -Circle(p, 0, 0, 0.24f));
+                });
+            }
+        }
+
         public static Sprite Door { get { return Get("door", p => Min(Max(Box(p, -0.22f, 0, 0.46f, 0.8f, 0.06f), -Box(p, -0.22f, 0, 0.28f, 0.62f)), Box(p, 0.3f, 0, 0.36f, 0.1f), Tri(p, V(0.5f, 0.32f), V(0.5f, -0.32f), V(0.92f, 0)))); } }
 
         // ========================== Relics ==========================

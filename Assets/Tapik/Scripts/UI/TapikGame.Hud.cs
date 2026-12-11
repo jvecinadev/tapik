@@ -72,7 +72,8 @@ namespace Tapik.UI
                 hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
                 fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
             };
-            Stat(row.transform, null, Gold, run.Barya.ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant).", 132);
+            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant), on Hasa upgrades and in events.", 132);
+            BaryaCounter(by.GetComponentInChildren<Text>());
             Divider(row.transform);
 
             // Potions.
@@ -205,7 +206,7 @@ namespace Tapik.UI
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
             PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
-            PauseButton(col.transform, Icons.Ring, "MGA SETTING", Do(() => pausePage = "settings"));
+            PauseButton(col.transform, Icons.Gear, "MGA SETTING", Do(() => pausePage = "settings"));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
             PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }
