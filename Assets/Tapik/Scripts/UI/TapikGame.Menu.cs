@@ -353,48 +353,21 @@ namespace Tapik.UI
             return g;
         }
 
-        // ========================== Ambient animation ==========================
-
-        class Drift { public RectTransform Rt; public Graphic G; public Vector2 Origin, Amp; public float Speed, Phase, BaseAlpha, Twinkle; }
-        readonly List<Drift> drifts = new List<Drift>();
-
-        void AddDrift(RectTransform rt, Graphic g, Vector2 amp, float speed, float phase, float twinkle)
-        {
-            drifts.Add(new Drift { Rt = rt, G = g, Origin = rt.anchoredPosition, Amp = amp, Speed = speed, Phase = phase,
-                BaseAlpha = g != null ? g.color.a : 1, Twinkle = twinkle });
-        }
-
-        void Update()
-        {
-            if (drifts.Count == 0) return;
-            float t = Time.unscaledTime;
-            foreach (var d in drifts)
-            {
-                if (d.Rt == null) continue;
-                if (d.Amp != Vector2.zero)
-                    d.Rt.anchoredPosition = d.Origin + new Vector2(Mathf.Sin(t * d.Speed + d.Phase) * d.Amp.x,
-                                                                   Mathf.Sin(t * d.Speed * 1.37f + d.Phase * 1.7f) * d.Amp.y);
-                if (d.G != null && d.Twinkle > 0)
-                {
-                    var c = d.G.color;
-                    c.a = d.BaseAlpha * (1 - d.Twinkle * (0.5f + 0.5f * Mathf.Sin(t * d.Speed * 2.3f + d.Phase * 3f)));
-                    d.G.color = c;
-                }
-            }
-        }
-
         // ========================== Generated textures ==========================
 
         static class Tex
         {
             static Sprite sky, glow, disc, vignette, treesFar, treesNear;
 
-            public static Sprite Sky { get { return sky ?? (sky = Gradient(new Color(0.02f, 0.015f, 0.05f), new Color(0.08f, 0.04f, 0.13f), new Color(0.2f, 0.06f, 0.14f), new Color(0.42f, 0.11f, 0.1f))); } }
-            public static Sprite Glow { get { return glow ?? (glow = Radial(128, d => { float a = Mathf.Clamp01(1 - d); return a * a; })); } }
-            public static Sprite Disc { get { return disc ?? (disc = Radial(256, d => Mathf.Clamp01((1 - d) * 90f))); } }
-            public static Sprite Vignette { get { return vignette ?? (vignette = Radial(256, d => Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - 0.55f) / 0.9f)))); } }
-            public static Sprite TreesFar { get { return treesFar ?? (treesFar = Treeline(11, 46, false)); } }
-            public static Sprite TreesNear { get { return treesNear ?? (treesNear = Treeline(23, 24, true)); } }
+            // Domain reload is off in this project (Enter Play Mode Options), so these statics survive between Play
+            // sessions while the textures themselves are destroyed when Play stops. Always test with Unity's
+            // overloaded == null (never ??), which treats a destroyed object as null, and regenerate.
+            public static Sprite Sky { get { if (sky == null) sky = Gradient(new Color(0.02f, 0.015f, 0.05f), new Color(0.08f, 0.04f, 0.13f), new Color(0.2f, 0.06f, 0.14f), new Color(0.42f, 0.11f, 0.1f)); return sky; } }
+            public static Sprite Glow { get { if (glow == null) glow = Radial(128, d => { float a = Mathf.Clamp01(1 - d); return a * a; }); return glow; } }
+            public static Sprite Disc { get { if (disc == null) disc = Radial(256, d => Mathf.Clamp01((1 - d) * 90f)); return disc; } }
+            public static Sprite Vignette { get { if (vignette == null) vignette = Radial(256, d => Mathf.SmoothStep(0, 1, Mathf.Clamp01((d - 0.55f) / 0.9f))); return vignette; } }
+            public static Sprite TreesFar { get { if (treesFar == null) treesFar = Treeline(11, 46, false); return treesFar; } }
+            public static Sprite TreesNear { get { if (treesNear == null) treesNear = Treeline(23, 24, true); return treesNear; } }
 
             static Sprite Make(Texture2D t)
             {

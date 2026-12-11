@@ -23,6 +23,10 @@ It cycles through all characters (every 6th run uses darkness 5), prints wins an
 
 Play: open `SampleScene` in the editor and press Play.
 
+Compile check without opening Unity: the installed Editor ships Roslyn. Compile `Assets/Tapik/Scripts/**/*.cs` as a library with `Editor/Data/NetCoreRuntime/dotnet.exe Editor/Data/DotNetSdk/sdk/<ver>/Roslyn/bincore/csc.dll`, referencing `Editor/Data/NetStandard/ref/2.1.0/netstandard.dll`, every `Editor/Data/Managed/UnityEngine/UnityEngine*.dll`, `Editor/Data/Managed/UnityEditor.dll`, and `Library/ScriptAssemblies/UnityEngine.UI.dll` + `Unity.InputSystem.dll` (needs `-nostdlib -define:ENABLE_INPUT_SYSTEM;UNITY_EDITOR`). The Editor is at `C:\Program Files\Unity\Hub\Editor\6000.6.11f1`.
+
+**Domain reload is disabled** (Enter Play Mode Options), so static fields survive between Play sessions while runtime-created textures/sprites are destroyed when Play stops. Cache such objects in statics only behind a Unity `== null` check (never `??` or `?.`, which skip Unity's destroyed-object check).
+
 ## Architecture
 
 There are two layers with a strict boundary:
@@ -40,6 +44,8 @@ There are two layers with a strict boundary:
 - `Refresh()` destroys the whole UI and rebuilds it from the `Run` state after every action, with a `BuildX` method for each `Screen`. To add a screen, add a `Screen` enum value in Core, a case in `Refresh()`, and a case in the simulator's `Step()`.
 - Before a run starts (`run == null`), the screen is chosen by a UI-only `Page` (main menu, character select, Card Book) in `TapikGame.Menu.cs`, a partial of `TapikGame`. The menu backdrop (sky, moon, trees, fireflies) is drawn from textures generated in code; there are no art assets for it.
 - Card and character art is loaded from `Assets/Resources/CardArt`: sprites named by card code (A01…) or character id (kapre…). Cards with no sprite fall back to the placeholder face.
+- `TapikGame.Fx.cs` holds the feedback layer: tooltips (`Tip(component, text)`), floating HP numbers, toasts (`run.Notice` is shown as a toast and cleared), pulses/drifts, and keyboard shortcuts. Its `fx` rect is the one canvas child `Refresh()` keeps. Animations must move a child of a layout-controlled rect, never the rect itself.
+- `Icons.cs` draws every icon (heart, coin, sword, map nodes…) from signed-distance shapes, plus the 9-sliced rounded sprite `UIKit.Btn`/`RBox` use. Prefer icons + tooltips over on-screen text.
 - `UIKit` holds static helpers (`Box`, `Label`, `Stretch`, `MakeRect`, colors) that build uGUI elements in code.
 
 `Tools/Simulator/Simulator.cs` is outside `Assets/` on purpose, so Unity doesn't compile it. Its `Step()` method is a bot that handles every `Screen`. Keep it in sync when you add screens, reward kinds or choice flows, or it will report "Run stuck".
