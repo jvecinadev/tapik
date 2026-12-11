@@ -12,7 +12,7 @@ using static Tapik.UI.UIKit;
 
 namespace Tapik.UI
 {
-    public class TapikGame : MonoBehaviour
+    public partial class TapikGame : MonoBehaviour
     {
         /// <summary>Set to false if you place TapikGame in a scene yourself and do not want it in every scene.</summary>
         public static bool AutoStart = true;
@@ -88,11 +88,14 @@ namespace Tapik.UI
         {
             if (overlayScroll != null) overlayPos = overlayScroll.verticalNormalizedPosition;
             overlayScroll = null;
+            if (bookScroll != null) bookScrollPos = bookScroll.verticalNormalizedPosition;
+            bookScroll = null;
+            drifts.Clear();
             for (int i = root.childCount - 1; i >= 0; i--) Destroy(root.GetChild(i).gameObject);
 
             Stretch(Box(root, Bg, "Background").rectTransform);
 
-            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { BuildTitle(); return; }
+            if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { BuildMenuPage(); return; }
 
             var body = Stretch(MakeRect("Body", root), 20, 20, 20, 145);
             BuildTopBar();
@@ -809,7 +812,9 @@ namespace Tapik.UI
                 var lines = run.Combat.LogLines.Skip(Math.Max(0, run.Combat.LogLines.Count - 6));
                 Size(Label(col.transform, string.Join("\n", lines.ToArray()), 20, TextDim), 1000, 150);
             }
-            Size(Btn(col.transform, "New Run", new Color(0.3f, 0.5f, 0.3f), Do(() => { run = null; selectedCard = null; selectedPotion = -1; pileView = null; }), 32), 360, 90);
+            var endRow = HRow(col.transform, 24);
+            Size(Btn(endRow.transform, "New Run", new Color(0.3f, 0.5f, 0.3f), Do(() => { run = null; page = Page.CharacterSelect; selectedCard = null; selectedPotion = -1; pileView = null; }), 32), 360, 90);
+            Size(Btn(endRow.transform, "Main Menu", ButtonCol, Do(() => { run = null; page = Page.MainMenu; selectedCard = null; selectedPotion = -1; pileView = null; }), 32), 360, 90);
         }
     }
 }
