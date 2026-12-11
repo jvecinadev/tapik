@@ -62,6 +62,7 @@ All of these are easy to change. Bring them to the team.
 | Status timing | Hina, Mahina and Marupok tick down at the end of their owner's turn. Sugat ticks at the start of its owner's turn. |
 | Darkness levels | Selectable from the start. The GDD says they unlock after the first win. |
 | Kaluluwa | Shown at the end of each run but not saved (it's a suggestion in the GDD). |
+| Turn flow (UI) | Plan, then fight, like Axie Infinity: clicking a card queues it (spending planned Energy) and nothing resolves until **Lumaban!** / End Turn. Queued cards then play in order, then enemies act. If the queued cards drew new playable cards, you get another planning step before the enemy turn. Rules are unchanged: each queued card still goes through `Run.PlayCard` when its turn comes, so the simulator is unaffected. |
 
 ## Balance note
 The HP and damage values are the GDD's "starting numbers for playtesting." My test bot plays badly and still regularly dies to Balete (the Act I boss), so playtest the Act I boss early.
