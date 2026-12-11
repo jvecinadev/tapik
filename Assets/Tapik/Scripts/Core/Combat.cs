@@ -7,6 +7,18 @@ namespace Tapik.Core
 {
     public enum CombatKind { Normal, Elite, Boss, Guardian, Final }
 
+    public enum CombatEventKind { EnemyAct, Attack, Hit, Block, Heal, Status, Death, Summon }
+
+    /// <summary>A record of something that happened, in order, so a UI can replay it as animation.
+    /// Rules never read these; the UI clears <see cref="Combat.Events"/> before an action and replays it after.</summary>
+    public class CombatEvent
+    {
+        public CombatEventKind Kind;
+        public Combatant Actor, Target;   // Actor may be null (cards, Sugat, relics)
+        public int Amount, Blocked;       // HP lost / healed / Kalasag gained / stacks; Kalasag that absorbed a hit
+        public Status Status;
+    }
+
     public class Combat
     {
         public const int HandLimit = 10;
@@ -43,6 +55,15 @@ namespace Tapik.Core
         {
             LogLines.Add(s);
             if (LogLines.Count > 60) LogLines.RemoveAt(0);
+        }
+
+        /// <summary>Replay log for the UI (capped, so headless runs that never clear it stay small).</summary>
+        public readonly List<CombatEvent> Events = new List<CombatEvent>();
+
+        void Emit(CombatEventKind kind, Combatant actor, Combatant target, int amount = 0, int blocked = 0, Status status = Status.Lakas)
+        {
+            if (Events.Count > 300) Events.RemoveRange(0, 100);
+            Events.Add(new CombatEvent { Kind = kind, Actor = actor, Target = target, Amount = amount, Blocked = blocked, Status = status });
         }
 
         public IEnumerable<Enemy> Alive { get { return Enemies.Where(e => !e.Dead); } }
@@ -164,6 +185,7 @@ namespace Tapik.Core
                 }
                 else
                 {
+                    Emit(CombatEventKind.EnemyAct, e, null);
                     ExecuteMove(e, e.Intent);
                 }
                 if (Over) return;
@@ -321,16 +343,18 @@ namespace Tapik.Core
         {
             if (e.Dead) return 0;
             if (isAttack && e.Get(Status.Lumutang) > 0) d = Math.Min(d, 1);
+            int absorbed = 0;
             if (!ignoreBlock)
             {
-                int absorbed = Math.Min(e.Block, d);
+                absorbed = Math.Min(e.Block, d);
                 e.Block -= absorbed; d -= absorbed;
             }
             int lost = Math.Min(d, e.Hp);
             e.Hp -= d;
             if (e.Hp < 0) e.Hp = 0;
             Log((source != null ? source + ": " : "") + e.Name + " takes " + lost + " damage.");
-            if (e.Dead) OnEnemyDeath(e);
+            Emit(CombatEventKind.Hit, null, e, lost, absorbed);
+            if (e.Dead) { Emit(CombatEventKind.Death, null, e); OnEnemyDeath(e); }
             return lost;
         }
 
@@ -363,6 +387,7 @@ namespace Tapik.Core
         {
             Player.Block += n;
             Log((source != null ? source + ": " : "") + "You gain " + n + " Kalasag.");
+            if (n > 0) Emit(CombatEventKind.Block, null, Player, n);
         }
 
         public void Heal(int n)
@@ -370,12 +395,13 @@ namespace Tapik.Core
             if (Run.Debuff == "magindara") n /= 2;
             int before = Player.Hp;
             Player.Hp = Math.Min(Player.MaxHp, Player.Hp + n);
-            if (Player.Hp > before) Log("You heal " + (Player.Hp - before) + " HP.");
+            if (Player.Hp > before) { Log("You heal " + (Player.Hp - before) + " HP."); Emit(CombatEventKind.Heal, null, Player, Player.Hp - before); }
         }
 
         /// <summary>HP loss that ignores Kalasag (self-damage, Sugat, curses).</summary>
         public void LoseHp(int n)
         {
+            if (n > 0) Emit(CombatEventKind.Hit, null, Player, n);
             Player.Hp -= n;
             CheckPlayerDeath();
         }
@@ -433,6 +459,7 @@ namespace Tapik.Core
             if (s == Status.Sugat) n = SugatAmount(n);
             t.Add(s, n);
             Log(t.Name + " gains " + n + " " + s + ".");
+            Emit(CombatEventKind.Status, null, t, n, 0, s);
         }
 
         public void ApplyAll(Status s, int n)
@@ -487,6 +514,7 @@ namespace Tapik.Core
                 if (others.Count == 0) { Log(e.Name + "'s attack is misdirected and hits nothing."); return; }
                 var o = R.Pick(others);
                 Log(e.Name + "'s attack is misdirected at " + o.Name + "!");
+                Emit(CombatEventKind.Attack, e, o);   // the lunge; the Hit event that follows carries the damage
                 DamageEnemy(o, CalcAttack(e, o, dmg), false, true, null);
                 return;
             }
@@ -495,6 +523,7 @@ namespace Tapik.Core
             Player.Block -= absorbed; d -= absorbed;
             if (d > 0) Log(e.Name + " hits you for " + d + ".");
             else Log("Your Kalasag absorbs the hit.");
+            Emit(CombatEventKind.Attack, e, Player, d, absorbed);
             Player.Hp -= d;
             CheckPlayerDeath();
             int thorns = Player.Get(Status.Tinik);
@@ -505,14 +534,21 @@ namespace Tapik.Core
         {
             if (e.Get(Status.Marupok) > 0) n = n * 3 / 4;
             e.Block += n;
+            if (n > 0) Emit(CombatEventKind.Block, e, e, n);
         }
 
-        public void EnemyBuff(Enemy e, Status s, int n) { e.Add(s, n); }
-        public void HealEnemy(Enemy e, int n) { e.Hp = Math.Min(e.MaxHp, e.Hp + n); }
+        public void EnemyBuff(Enemy e, Status s, int n) { e.Add(s, n); Emit(CombatEventKind.Status, e, e, n, 0, s); }
+        public void HealEnemy(Enemy e, int n)
+        {
+            int before = e.Hp;
+            e.Hp = Math.Min(e.MaxHp, e.Hp + n);
+            if (e.Hp > before) Emit(CombatEventKind.Heal, e, e, e.Hp - before);
+        }
 
         public void DebuffPlayer(Enemy src, Status s, int n)
         {
             Player.Add(s, n);
+            Emit(CombatEventKind.Status, src, Player, n, 0, s);
             Log("You gain " + n + " " + s + ".");
             if (Has("bawang") && src != null && !src.Dead && StatusInfo.IsDebuff(s))
                 DamageEnemy(src, 3, false, false, "Bawang");
@@ -540,6 +576,7 @@ namespace Tapik.Core
             if (Run.Debuff == "nuno") e.Add(Status.Lakas, 1);
             e.Intent = d.Next(this, e);
             Log(d.Name + " appears!");
+            Emit(CombatEventKind.Summon, null, e);
         }
 
         public void StealBarya(Enemy e, int n)

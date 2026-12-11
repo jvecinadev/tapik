@@ -66,12 +66,9 @@ namespace Tapik.UI
 
             var col = VCol(root, 18, TextAnchor.UpperCenter);
             Anchor((RectTransform)col.transform, 0.35f, 0.08f, 0.65f, 0.48f);
-            MenuButton(col.transform, "MAGLARO", "Play", Do(() => page = Page.CharacterSelect));
-            MenuButton(col.transform, "AKLAT NG BARAHA", "Card Book", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
-            MenuButton(col.transform, "UMALIS", "Quit", Quit);
-
-            var foot = Label(root, "Placeholder build  ·  GDD V6", 18, new Color(1, 1, 1, 0.35f), TextAnchor.LowerRight);
-            Stretch(foot.rectTransform, 20, 14, 24, 14);
+            MenuButton(col.transform, "MAGLARO", Do(() => page = Page.CharacterSelect));
+            MenuButton(col.transform, "AKLAT NG BARAHA", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
+            MenuButton(col.transform, "UMALIS", Quit);
         }
 
         static void Quit()
@@ -83,8 +80,8 @@ namespace Tapik.UI
 #endif
         }
 
-        /// <summary>A dark, gold-framed menu button: Filipino title with the English word beside it.</summary>
-        static Button MenuButton(Transform parent, string title, string english, Action onClick)
+        /// <summary>A dark, gold-framed menu button: Filipino title only.</summary>
+        static Button MenuButton(Transform parent, string title, Action onClick)
         {
             var b = Btn(parent, null, new Color(0.55f, 0.3f, 0.34f, 1f), onClick);
             var cb = b.colors;
@@ -98,7 +95,7 @@ namespace Tapik.UI
             Frame(b.transform, GoldDim, 2);
             Diamond(b.transform, new Vector2(0.06f, 0.5f), 12, Gold);
             Diamond(b.transform, new Vector2(0.94f, 0.5f), 12, Gold);
-            var t = Label(b.transform, "<b>" + title + "</b>   <size=20><color=#c9b48a>" + english + "</color></size>", 32, TextMain);
+            var t = Label(b.transform, "<b>" + title + "</b>", 34, TextMain);
             Stretch(t.rectTransform, 50, 4, 50, 4);
             return b;
         }

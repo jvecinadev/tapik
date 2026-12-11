@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Tapik.UI
 {
-    public static class Icons
+    public static partial class Icons
     {
         static readonly Dictionary<string, Sprite> cache = new Dictionary<string, Sprite>();
 
@@ -170,6 +170,14 @@ namespace Tapik.UI
                     float a = RotBox(p, -0.2f, -0.02f, 0.44f, 0.64f, 12, 0.1f), b = RotBox(p, 0.2f, 0.04f, 0.44f, 0.64f, -8, 0.1f);
                     return Mathf.Min(Mathf.Max(a, -(b - 0.08f)), b);
                 });
+            }
+        }
+        public static Sprite Claw
+        {
+            get
+            {
+                return Get("claw", p => Min(Seg(p, -0.5f, 0.78f, -0.72f, -0.62f, 0.07f), Seg(p, -0.02f, 0.86f, -0.22f, -0.7f, 0.08f),
+                                            Seg(p, 0.46f, 0.78f, 0.26f, -0.62f, 0.07f)));
             }
         }
         public static Sprite Cross { get { return Get("cross", p => Mathf.Min(RotBox(p, 0, 0, 0.14f, 0.75f, 45, 0.06f), RotBox(p, 0, 0, 0.14f, 0.75f, -45, 0.06f))); } }
