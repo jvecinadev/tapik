@@ -64,7 +64,7 @@ namespace Tapik.Core
         public string Name { get { return Kind == ShopKind.Card ? Card.Name : Kind == ShopKind.Relic ? Relic.Name : Potion.Name; } }
     }
 
-    public class Run
+    public partial class Run
     {
         public Rng R;
         public int Seed, Darkness;
@@ -118,6 +118,7 @@ namespace Tapik.Core
             R.Shuffle(pool);
             Boons = pool.Take(3).ToList();
             Screen = Screen.Boon;
+            MakeCheckpoint("boon");
         }
 
         /// <summary>Pamana (legacy): permanent bonuses bought with Kaluluwa between runs. The UI stores them and
@@ -127,6 +128,7 @@ namespace Tapik.Core
             Barya += barya;
             Player.MaxHp += maxHp; Player.Hp += maxHp;
             if (potion) GainPotion(R.Pick(PotionDB.All));
+            if (Screen == Screen.Boon) MakeCheckpoint("boon");
         }
 
         public void ChooseBoon(BoonDef b)
@@ -143,6 +145,7 @@ namespace Tapik.Core
                     break;
             }
             Notice = "You eat the Itim na Kanin. " + b.Name + ": " + b.Text;
+            if (Choice == null) MakeCheckpoint(null);
         }
 
         // ======================= Map =======================
@@ -157,7 +160,9 @@ namespace Tapik.Core
         public void EnterNode(MapNode n)
         {
             if (!AvailableNodes().Contains(n) || Choice != null) return;
+            MakeCheckpoint("node:" + n.Floor + ":" + n.Index);   // quitting inside the node replays it from here
             Current = n; n.Visited = true; Notice = null;
+            campShopUsed = false; inCampShop = false;
             if (n.Type != NodeType.Boss) FloorsCleared++;
             switch (n.Type)
             {
@@ -167,7 +172,10 @@ namespace Tapik.Core
                 case NodeType.Rest: Screen = Screen.Rest; break;
                 case NodeType.Merchant: OpenShop(); break;
                 case NodeType.Treasure:
-                    TreasureRelic = RandomRelic(null); TreasureOpened = false; Screen = Screen.Treasure; break;
+                    TreasureRelic = RandomRelic(null); TreasureOpened = false; Screen = Screen.Treasure;
+                    LockedRelic = RandomRelic(RelicRarity.Common); LockedOpened = false;
+                    if (LockedRelic == TreasureRelic) LockedRelic = null;
+                    break;
                 case NodeType.Sanctuary: Screen = Screen.Sanctuary; break;
                 case NodeType.Event: OpenEvent(); break;
             }
@@ -176,7 +184,9 @@ namespace Tapik.Core
         public void ReturnToMap()
         {
             if (Choice != null) return;
+            if (inCampShop && Screen == Screen.Merchant) { inCampShop = false; Screen = Screen.Rest; return; }   // back to the fire
             Screen = Screen.Map; Event = null; Combat = null;
+            MakeCheckpoint(null);
         }
 
         // ======================= Combat =======================
@@ -306,10 +316,12 @@ namespace Tapik.Core
                 Current = null;
                 Screen = Screen.Map;
                 Notice = "Act " + Act + " begins. Your HP is restored.";
+                MakeCheckpoint(null);
             }
             else
             {
                 Notice = "You reach the Tarangkahan ng Pag-asa.";
+                MakeCheckpoint("final");
                 StartCombat(new List<EnemyDef> { EnemyDB.Get("hari_ng_manindot") }, CombatKind.Final);
             }
         }
@@ -322,6 +334,7 @@ namespace Tapik.Core
             if (picked.Count < c.Min || picked.Count > c.Max) return;
             Choice = null;
             if (c.OnDone != null) c.OnDone(picked);
+            if (Screen == Screen.Map && Choice == null) MakeCheckpoint(null);
         }
 
         // ======================= Rewards helpers =======================
@@ -427,6 +440,19 @@ namespace Tapik.Core
             Screen = Screen.Map;
         }
 
+        // Kampo ng Ermitanyo: the rest before each boss (floor 15) also has the hermit's stall, so every Act ends
+        // with a chance to spend Barya on the boss fight. Leaving the stall returns to the fire to rest or upgrade.
+        bool campShopUsed, inCampShop;
+        public bool CampShopAvailable { get { return Screen == Screen.Rest && Current != null && Current.Floor == 15 && !campShopUsed && Choice == null; } }
+        public bool InCampShop { get { return inCampShop; } }
+
+        public void VisitCampShop()
+        {
+            if (!CampShopAvailable) return;
+            campShopUsed = true; inCampShop = true;
+            OpenShop();
+        }
+
         // ======================= Kaloob ng Ermitanyo (merchant) =======================
 
         float PriceMult { get { return HasRelic("tungkod_ng_ermitanyo") ? 1.5f : 1f; } }
@@ -450,7 +476,7 @@ namespace Tapik.Core
             R.Shuffle(relics);
             foreach (var r in relics.Take(3))
             {
-                int p = r.Rarity == RelicRarity.Common ? 150 : r.Rarity == RelicRarity.Uncommon ? 200 : 250;
+                int p = r.Rarity == RelicRarity.Common ? 140 : r.Rarity == RelicRarity.Uncommon ? 180 : 230;
                 Shop.Add(new ShopItem { Kind = ShopKind.Relic, Relic = r, Price = Price(p) });
             }
             for (int i = 0; i < 3; i++) Shop.Add(new ShopItem { Kind = ShopKind.Potion, Potion = R.Pick(PotionDB.All), Price = Price(40) });
@@ -500,6 +526,21 @@ namespace Tapik.Core
             if (TreasureOpened) return;
             TreasureOpened = true;
             GainRelic(TreasureRelic);
+        }
+
+        // Nakakandadong baul: a second, locked chest at the treasure floor. Every path passes floor 8, so it is a
+        // mid-Act use for Barya even on a route with no merchant. It holds a random Common relic (unseen until opened).
+        public RelicDef LockedRelic;
+        public bool LockedOpened;
+        public int LockedChestPrice { get { return Price(90 + 20 * (Act - 1)); } }
+        public bool LockedChestOffered { get { return Screen == Screen.Treasure && TreasureOpened && LockedRelic != null && (LockedOpened || !HasRelic(LockedRelic.Id)); } }
+        public bool CanOpenLocked { get { return LockedChestOffered && !LockedOpened && Barya >= LockedChestPrice && Choice == null; } }
+
+        public void OpenLockedChest()
+        {
+            if (!CanOpenLocked) return;
+            Barya -= LockedChestPrice; LockedOpened = true;
+            GainRelic(LockedRelic);
         }
 
         // ======================= Sanctuaries =======================
@@ -697,6 +738,11 @@ namespace Tapik.Core
 
         // ======================= Scoring (Kaluluwa suggestion) =======================
 
-        public int Kaluluwa { get { return FloorsCleared * 2 + ElitesDefeated * 5 + BossesDefeated * 25 + (Screen == Screen.Victory ? 50 : 0); } }
+        public int Kaluluwa { get { return FloorsCleared * 2 + ElitesDefeated * 5 + BossesDefeated * 25 + (Screen == Screen.Victory ? 50 : 0) + BaryaSouls; } }
+
+        /// <summary>Barya still in the purse when the run ends is offered to the dead: 1 Kaluluwa per 25. Spending it during
+        /// the run is always worth more, but leftover coins are never simply wasted.</summary>
+        public const int BaryaPerSoul = 25;
+        public int BaryaSouls { get { return Barya / BaryaPerSoul; } }
     }
 }

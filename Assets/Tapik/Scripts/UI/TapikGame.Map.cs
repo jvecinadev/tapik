@@ -272,7 +272,7 @@ namespace Tapik.UI
                 var med = MakeRect("Medal", row.transform);
                 med.anchorMin = med.anchorMax = new Vector2(0, 0.5f); med.sizeDelta = new Vector2(54, 54); med.anchoredPosition = new Vector2(40, 0);
                 NodeMedal(med, n.Type, 54, 1, Gold);
-                var t = Label(row.transform, "<b>" + (n.Type == NodeType.Boss ? EnemyDB.Get(EnemyDB.Bosses[run.Act]).Name : NodeName(n.Type)) + "</b>\n<size=17><color=#bfb3a3>" + NodeLine(n.Type) + "</color></size>", 24, Color.Lerp(c, Color.white, 0.45f), TextAnchor.MiddleLeft);
+                var t = Label(row.transform, "<b>" + (n.Type == NodeType.Boss ? EnemyDB.Get(EnemyDB.Bosses[run.Act]).Name : NodeName(n.Type)) + "</b>\n<size=17><color=#bfb3a3>" + NodeLine(n.Type) + (n.Type == NodeType.Rest && n.Floor == 15 ? " The hermit's stall is here too." : "") + "</color></size>", 24, Color.Lerp(c, Color.white, 0.45f), TextAnchor.MiddleLeft);
                 Stretch(t.rectTransform, 80, 4, 30, 4);
                 var arrow = Label(row.transform, "›", 40, new Color(1, 1, 1, 0.35f));
                 var art = arrow.rectTransform; art.anchorMin = art.anchorMax = new Vector2(1, 0.5f); art.sizeDelta = new Vector2(30, 60); art.anchoredPosition = new Vector2(-20, 2);

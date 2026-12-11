@@ -536,6 +536,282 @@ public static class MambaLogo
         }
     }
 
+    // ---------------- App icon: the emblem ----------------
+    // A heraldic gothic shield (pointed lancet crown, tapering to a point) holding a close-up of the Mambabarang,
+    // set on a bevelled pewter starburst, with a finial, garnets, glowing eyes and a "Tapik" banner. Built to read at
+    // 48 px on a home screen: big face, strong silhouette, high contrast, but still the muted gothic palette.
+
+    static readonly Color Emerald = Color.FromArgb(255, 92, 214, 140);
+
+    /// <summary>Icon grade: like Gothic but lifted for small sizes. The face stays pale and cold, the green spell keeps
+    /// more of its colour, the lips stay red, the background drops to black.</summary>
+    public static Bitmap IconGrade(Bitmap src)
+    {
+        int w = src.Width, h = src.Height;
+        var f = ReadRgba(src);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int o = (y * w + x) * 4;
+                float r = f[o], g = f[o + 1], b = f[o + 2];
+                float lum = 0.3f * r + 0.59f * g + 0.11f * b;
+                bool magic = g > r * 1.35f && g > b * 1.5f && g > 0.4f;
+                bool lips = r > g * 1.5f && r > b * 1.3f && r > 0.3f;
+                bool gold = r > 0.45f && g > 0.35f && b < g * 0.6f && !magic;   // the yellow backdrop: kill it
+                float keep = magic ? 0.62f : lips ? 0.85f : 0.08f;
+                float cr = lum * 0.92f, cg = lum * 0.98f, cb = lum * 1.1f;
+                r = cr + (r - lum) * keep; g = cg + (g - lum) * keep; b = cb + (b - lum) * keep;
+                if (gold) { r *= 0.35f; g *= 0.35f; b *= 0.4f; }
+                if (magic) { r *= 0.7f; b *= 1.05f; }
+                r = Lift(r); g = Lift(g); b = Lift(b);
+                float dx = (x / (float)w - 0.56f) / 0.36f, dy = (y / (float)h - 0.25f) / 0.24f;
+                float v = 1f - Math.Min(1f, (float)Math.Pow(dx * dx + dy * dy, 1.4) * 0.8f);
+                v = 0.05f + 0.95f * v;
+                f[o] = Clamp(r * v); f[o + 1] = Clamp(g * v); f[o + 2] = Clamp(b * v);
+            }
+        return WriteRgba(f, w, h);
+    }
+
+    static float Lift(float v)
+    {
+        v = Clamp((v - 0.08f) / 0.68f);
+        return (float)Math.Pow(v * v * (3 - 2 * v), 0.8) * 0.97f;
+    }
+
+    /// <summary>The shield outline: lancet crown, straight flanks, curved taper to a point. s = full height.</summary>
+    static GraphicsPath Shield(float cx, float top, float s)
+    {
+        float hw = s * 0.39f;
+        var p = new GraphicsPath();
+        p.AddBezier(cx, top, cx + hw * 0.3f, top + s * 0.09f, cx + hw, top + s * 0.15f, cx + hw, top + s * 0.34f);
+        p.AddLine(cx + hw, top + s * 0.34f, cx + hw, top + s * 0.56f);
+        p.AddBezier(cx + hw, top + s * 0.56f, cx + hw, top + s * 0.79f, cx + hw * 0.5f, top + s * 0.91f, cx, top + s);
+        p.AddBezier(cx, top + s, cx - hw * 0.5f, top + s * 0.91f, cx - hw, top + s * 0.79f, cx - hw, top + s * 0.56f);
+        p.AddLine(cx - hw, top + s * 0.56f, cx - hw, top + s * 0.34f);
+        p.AddBezier(cx - hw, top + s * 0.34f, cx - hw, top + s * 0.15f, cx - hw * 0.3f, top + s * 0.09f, cx, top);
+        p.CloseFigure();
+        return p;
+    }
+
+    /// <summary>Bevelled metal spikes radiating from (cx, cy): each spike is two triangles, lit and shaded,
+    /// so it reads as a ridged blade. Long cardinal spikes, mid diagonals, short thin ones between.</summary>
+    static void Starburst(Graphics g, float cx, float cy, float r, float k)
+    {
+        var lit = Color.FromArgb(255, 150, 152, 162); var shade = Color.FromArgb(255, 44, 44, 54);
+        for (int tier = 2; tier >= 0; tier--)
+            for (int i = 0; i < 16; i++)
+            {
+                int t = i % 4 == 0 ? 0 : i % 2 == 0 ? 1 : 2;
+                if (t != tier) continue;
+                double a = Math.PI * 2 * i / 16 - Math.PI / 2;
+                float len = t == 0 ? r : t == 1 ? r * 0.8f : r * 0.62f;
+                float half = (t == 0 ? 0.085f : t == 1 ? 0.07f : 0.04f) * r;
+                float dx = (float)Math.Cos(a), dy = (float)Math.Sin(a), px = -dy, py = dx;
+                var c = new PointF(cx + dx * r * 0.18f, cy + dy * r * 0.18f);
+                var tip = new PointF(cx + dx * len, cy + dy * len);
+                var mid = new PointF(cx + dx * len * 0.42f, cy + dy * len * 0.42f);
+                var L = new PointF(mid.X + px * half, mid.Y + py * half);
+                var R = new PointF(mid.X - px * half, mid.Y - py * half);
+                var whole = Poly(c, L, tip, R);
+                using (var ink = new Pen(Ink, 7 * k) { LineJoin = LineJoin.Miter, MiterLimit = 3 }) g.DrawPath(ink, whole);
+                float fade = t == 2 ? 0.7f : 1f;
+                using (var a1 = new SolidBrush(Mix(lit, Ink, 1 - fade))) g.FillPath(a1, Poly(c, L, tip));
+                using (var a2 = new SolidBrush(Mix(shade, Ink, 1 - fade))) g.FillPath(a2, Poly(c, tip, R));
+                using (var ridge = new Pen(Color.FromArgb(150, 215, 218, 228), 1.6f * k)) g.DrawLine(ridge, mid, tip);
+            }
+    }
+
+    static Color Mix(Color a, Color b, float t)
+    {
+        return Color.FromArgb(255, (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+    }
+
+    /// <summary>Soft glowing point (eye light): layered ellipses, colour core to white centre.</summary>
+    static void Spark(Graphics g, float x, float y, float r, Color c)
+    {
+        for (int i = 12; i >= 1; i--)
+        {
+            float rr = r * i / 4f;
+            int a = (int)(150f / (i * i) * 2.4f);
+            using (var b = new SolidBrush(Color.FromArgb(Math.Min(255, a), c))) g.FillEllipse(b, x - rr, y - rr, rr * 2, rr * 2);
+        }
+        using (var b = new SolidBrush(Color.FromArgb(255, 235, 255, 240))) g.FillEllipse(b, x - r * 0.38f, y - r * 0.38f, r * 0.76f, r * 0.76f);
+    }
+
+    /// <summary>Swallow-tailed banner across the shield with "Tapik" in blackletter.</summary>
+    static void Banner(Graphics g, float cx, float cy, float w, float h, float k)
+    {
+        float hw = w / 2, hh = h / 2, notch = h * 0.42f, tail = h * 0.55f;
+        var p = Poly(new PointF(cx - hw, cy - hh), new PointF(cx + hw, cy - hh), new PointF(cx + hw - notch, cy), new PointF(cx + hw, cy + hh),
+                     new PointF(cx - hw, cy + hh), new PointF(cx - hw + notch, cy));
+        // folded tails behind
+        var lt = Poly(new PointF(cx - hw + tail * 0.4f, cy - hh + h * 0.18f), new PointF(cx - hw - tail * 0.25f, cy + hh * 0.2f), new PointF(cx - hw + tail * 0.4f, cy + hh + h * 0.12f));
+        var rt = Poly(new PointF(cx + hw - tail * 0.4f, cy - hh + h * 0.18f), new PointF(cx + hw + tail * 0.25f, cy + hh * 0.2f), new PointF(cx + hw - tail * 0.4f, cy + hh + h * 0.12f));
+        Glow(g, p, Color.Black, 26 * k, 20, 0.95f);
+        foreach (var t in new[] { lt, rt })
+        {
+            using (var ink = new Pen(Ink, 6 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(ink, t);
+            using (var b = new SolidBrush(Color.FromArgb(255, 58, 10, 18))) g.FillPath(b, t);
+        }
+        using (var ink = new Pen(Ink, 9 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(ink, p);
+        var pb = p.GetBounds();
+        using (var fill = new LinearGradientBrush(new RectangleF(pb.X, pb.Y - 1, pb.Width, pb.Height + 2), Color.FromArgb(255, 132, 22, 36), Color.FromArgb(255, 54, 6, 14), 90f)) g.FillPath(fill, p);
+        using (var edge = Metal(pb, Pewter, PewterPos))
+        using (var ep = new Pen(edge, 5 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(ep, Scaled(p, 0.985f, new PointF(cx, cy)));
+        using (var inl = new Pen(Color.FromArgb(120, 20, 4, 8), 2 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(inl, Scaled(p, 0.9f, new PointF(cx, cy)));
+
+        var word = TextPath("Tapik", "Old English Text MT", h * 1.02f, h * 0.02f, FontStyle.Regular);
+        Center(word, cx, cy + h * 0.02f);
+        var wb = word.GetBounds();
+        using (var sh = new SolidBrush(Color.FromArgb(200, 0, 0, 0))) g.FillPath(sh, Moved(word, 3 * k, 5 * k));
+        using (var ink = new Pen(Ink, 9 * k) { LineJoin = LineJoin.Round }) g.DrawPath(ink, word);
+        var bright = new[] { Color.FromArgb(255, 236, 236, 242), Color.FromArgb(255, 200, 202, 210), Color.FromArgb(255, 150, 152, 162), Color.FromArgb(255, 92, 94, 104), Color.FromArgb(255, 140, 142, 152), Color.FromArgb(255, 190, 192, 200), Color.FromArgb(255, 120, 122, 132) };
+        using (var fill = Metal(wb, bright, PewterPos)) g.FillPath(fill, word);
+    }
+
+    /// <summary>The whole emblem centred at (cx, cy); u = scale (1 = the full 1024 icon layout).</summary>
+    static void Emblem(Graphics g, Bitmap portrait, float cx, float cy, float u, bool burst)
+    {
+        float k = u;
+        float s = 640 * u, top = cy - s * 0.5f + 30 * u, hw = s * 0.39f;
+        var shield = Shield(cx, top, s);
+        var pc = new PointF(cx, top + s * 0.5f);
+
+        if (burst) Starburst(g, cx, top + s * 0.43f, 455 * u, k);
+        var outer = Scaled(shield, 1.075f, pc);
+        Glow(g, outer, Color.Black, 30 * k, 24, 0.9f);
+        using (var ink = new SolidBrush(Ink)) g.FillPath(ink, outer);
+
+        // Portrait: the face fills the upper half; eyes ~37% down the shield.
+        var inner = Scaled(shield, 0.955f, pc);
+        var st = g.Save();
+        g.SetClip(inner);
+        using (var dark = new SolidBrush(Color.FromArgb(255, 6, 8, 10))) g.FillPath(dark, inner);
+        float scale = s * 0.36f / 108f;                      // face (~108 px wide in the art) = 36% of shield height
+        float fx = 382, fy = 252;                              // face centre in the art
+        float px = cx - fx * scale, py = top + s * 0.4f - fy * scale;
+        g.DrawImage(portrait, px, py, portrait.Width * scale, portrait.Height * scale);
+        var ib = inner.GetBounds();
+        // emerald rim light from the upper right (the spell side), darkness rising from the bottom
+        using (var rim = new LinearGradientBrush(new PointF(ib.Right + 2, ib.Top - 2), new PointF(ib.Left - 2, ib.Bottom + 2), Color.FromArgb(80, Emerald), Color.FromArgb(0, Emerald)))
+        {
+            rim.Blend = new Blend { Positions = new[] { 0f, 0.4f, 1f }, Factors = new[] { 0f, 1f, 1f } };
+            rim.WrapMode = WrapMode.TileFlipXY;
+            g.FillPath(rim, inner);
+        }
+        using (var shade = new LinearGradientBrush(new RectangleF(ib.X, ib.Y - 1, ib.Width, ib.Height + 2), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(250, 4, 3, 6), 90f))
+        {
+            shade.Blend = new Blend { Positions = new[] { 0f, 0.5f, 0.78f, 1f }, Factors = new[] { 0.25f, 0f, 0.85f, 1f } };
+            g.FillPath(shade, inner);
+        }
+        // glowing eyes
+        Spark(g, cx + (349 - fx) * scale, py + 226 * scale, 5.5f * k, Emerald);
+        Spark(g, cx + (405.5f - fx) * scale, py + 249 * scale, 6.5f * k, Emerald);
+        g.Restore(st);
+
+        // Frame.
+        var band = Scaled(shield, 1.015f, pc);
+        using (var metal = Metal(outer.GetBounds(), Pewter, PewterPos))
+        using (var bp = new Pen(metal, s * 0.05f) { LineJoin = LineJoin.Miter }) g.DrawPath(bp, band);
+        using (var groove = new Pen(Color.FromArgb(230, 12, 12, 16), 2.4f * k) { LineJoin = LineJoin.Miter }) g.DrawPath(groove, band);
+        using (var hl = new Pen(Color.FromArgb(110, 225, 228, 236), 2f * k) { LineJoin = LineJoin.Miter }) g.DrawPath(hl, Scaled(shield, 1.05f, pc));
+        using (var dl = new Pen(Ink, 6 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(dl, inner);
+        using (var tr = new Pen(Color.FromArgb(130, 125, 130, 140), 1.8f * k) { LineJoin = LineJoin.Miter }) g.DrawPath(tr, Scaled(shield, 0.92f, pc));
+        using (var ol = new Pen(Ink, 8 * k) { LineJoin = LineJoin.Miter }) g.DrawPath(ol, outer);
+
+        // Crown finial, shoulder garnets, point garnet, banner.
+        Finial(g, cx, top - s * 0.005f, 92 * u, k);
+        Diamond(g, cx - hw * 1.04f, top + s * 0.34f, 16 * k, 25 * k, Garnet, k);
+        Diamond(g, cx + hw * 1.04f, top + s * 0.34f, 16 * k, 25 * k, Garnet, k);
+        Diamond(g, cx, top + s * 0.985f, 20 * k, 30 * k, Garnet, k);
+        Banner(g, cx, top + s * 0.74f, s * 0.98f, s * 0.2f, k);
+    }
+
+    /// <summary>Full-bleed icon backdrop: ink black, a garnet-violet bloom behind the emblem, faint rays,
+    /// a moss underlight; per pixel with dither so it never bands.</summary>
+    static Bitmap IconBackdrop(int S)
+    {
+        var f = new float[S * S * 4];
+        var rnd = new Random(33);
+        for (int y = 0; y < S; y++)
+            for (int x = 0; x < S; x++)
+            {
+                float nx = (x - S * 0.5f) / (S * 0.5f), ny = (y - S * 0.47f) / (S * 0.5f);
+                float d = (float)Math.Sqrt(nx * nx + ny * ny);
+                float bloom = Clamp(1 - d * 0.95f); bloom = bloom * bloom * (3 - 2 * bloom);
+                float core = Clamp(1 - d * 1.8f); core *= core;
+                double th = Math.Atan2(ny, nx);
+                float ray = (float)Math.Pow(Math.Abs(Math.Cos(th * 8)), 6) * Clamp(1 - d * 0.8f) * 0.35f;
+                float moss = Clamp(1 - (float)Math.Sqrt(nx * nx * 0.6f + (ny - 0.95f) * (ny - 0.95f) * 2.2f)); moss *= moss;
+                float n = (float)(rnd.NextDouble() + rnd.NextDouble() - 1) * (2.5f / 255f);
+                int o = (y * S + x) * 4;
+                f[o] = 0.02f + bloom * 0.16f + core * 0.12f + ray * 0.1f + moss * 0.02f + n;
+                f[o + 1] = 0.018f + bloom * 0.025f + core * 0.03f + ray * 0.03f + moss * 0.1f + n;
+                f[o + 2] = 0.03f + bloom * 0.07f + core * 0.08f + ray * 0.06f + moss * 0.06f + n;
+                f[o + 3] = 1;
+            }
+        return WriteRgba(f, S, S);
+    }
+
+    /// <summary>Writes the app icon set:
+    ///   tapik_app_icon.png      1024 square, full bleed (legacy launcher icon, store icon, default icon)
+    ///   tapik_app_round.png     1024 round icon (transparent outside a pewter ring)
+    ///   tapik_adaptive_bg.png   Android adaptive background layer (backdrop + starburst)
+    ///   tapik_adaptive_fg.png   Android adaptive foreground (emblem inside the 66% safe circle, transparent)</summary>
+    public static string AppIcons(string root)
+    {
+        const int S = 1024;
+        string outDir = Path.Combine(root, @"Assets\Tapik\Art\AppIcon");
+        Directory.CreateDirectory(outDir);
+        var raw = LoadPortrait(root); var clean = RemoveTitle(raw); var p = IconGrade(clean);
+        raw.Dispose(); clean.Dispose();
+
+        using (var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb))
+        using (var g = Prep(bmp))
+        using (var bg = IconBackdrop(S))
+        {
+            g.DrawImage(bg, 0, 0, S, S);
+            Emblem(g, p, S / 2f, S / 2f + 20, 1f, true);
+            Motes(g, new Random(9), S / 2f, S / 2f, S * 0.46f, S * 0.46f, 30, 1.4f);
+            Dither(bmp, 3);
+            bmp.Save(Path.Combine(outDir, "tapik_app_icon.png"), ImageFormat.Png);
+        }
+
+        using (var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb))
+        using (var g = Prep(bmp))
+        using (var bg = IconBackdrop(S))
+        {
+            var circle = new GraphicsPath(); circle.AddEllipse(8, 8, S - 16, S - 16);
+            g.SetClip(circle);
+            g.DrawImage(bg, 0, 0, S, S);
+            Emblem(g, p, S / 2f, S / 2f + 18, 0.86f, true);
+            g.ResetClip();
+            using (var m = Metal(circle.GetBounds(), Pewter, PewterPos))
+            using (var ring = new Pen(m, 26)) g.DrawPath(ring, Scaled(circle, 0.985f, new PointF(S / 2f, S / 2f)));
+            using (var ink = new Pen(Ink, 4)) { g.DrawPath(ink, circle); g.DrawPath(ink, Scaled(circle, 0.955f, new PointF(S / 2f, S / 2f))); }
+            bmp.Save(Path.Combine(outDir, "tapik_app_round.png"), ImageFormat.Png);
+        }
+
+        using (var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb))
+        using (var g = Prep(bmp))
+        using (var bg = IconBackdrop(S))
+        {
+            g.DrawImage(bg, 0, 0, S, S);
+            Starburst(g, S / 2f, S / 2f, 380, 0.85f);
+            Dither(bmp, 4);
+            bmp.Save(Path.Combine(outDir, "tapik_adaptive_bg.png"), ImageFormat.Png);
+        }
+
+        using (var bmp = new Bitmap(S, S, PixelFormat.Format32bppArgb))
+        using (var g = Prep(bmp))
+        {
+            Emblem(g, p, S / 2f, S / 2f + 22, 0.68f, false);   // fits the 66/108 safe circle any launcher mask keeps
+            bmp.Save(Path.Combine(outDir, "tapik_adaptive_fg.png"), ImageFormat.Png);
+        }
+        p.Dispose();
+        return outDir;
+    }
+
     public static Bitmap Portrait(string root)
     {
         var raw = LoadPortrait(root);
@@ -554,6 +830,7 @@ public static class MambaLogo
         Logo(p, Path.Combine(outDir, "tapik_logo_hero_bg.png"), 2400, true);
         Icon(p, Path.Combine(outDir, "tapik_icon_hero.png"), 1024);
         TitleOnly(Path.Combine(root, @"Assets\Resources\Branding\tapik_title.png"), 1400);
+        Logo(p, Path.Combine(root, @"Assets\Resources\Branding\tapik_intro.png"), 1600, false);   // the intro's logo reveal
         p.Dispose();
         return outDir;
     }

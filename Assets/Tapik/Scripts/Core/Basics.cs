@@ -5,20 +5,35 @@ using System.Collections.Generic;
 
 namespace Tapik.Core
 {
+    /// <summary>The single source of randomness. SplitMix64 rather than System.Random so its whole state is one
+    /// number: a saved run stores <see cref="State"/> and continues exactly where it left off.</summary>
     public class Rng
     {
-        readonly Random r;
-        public Rng(int seed) { r = new Random(seed); }
-        public int Int(int maxExclusive) { return maxExclusive <= 0 ? 0 : r.Next(maxExclusive); }
-        public int Range(int minInclusive, int maxInclusive) { return r.Next(minInclusive, maxInclusive + 1); }
-        public bool Chance(double p) { return r.NextDouble() < p; }
-        public double Next() { return r.NextDouble(); }
-        public T Pick<T>(IList<T> list) { return list[r.Next(list.Count)]; }
+        ulong s;
+        public Rng(int seed) { s = (ulong)(uint)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL; }
+        public ulong State { get { return s; } set { s = value; } }
+
+        ulong NextU64()
+        {
+            unchecked
+            {
+                ulong z = (s += 0x9E3779B97F4A7C15UL);
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+                return z ^ (z >> 31);
+            }
+        }
+
+        public double Next() { return (NextU64() >> 11) * (1.0 / 9007199254740992.0); }
+        public int Int(int maxExclusive) { return maxExclusive <= 0 ? 0 : (int)(Next() * maxExclusive); }
+        public int Range(int minInclusive, int maxInclusive) { return minInclusive + Int(maxInclusive - minInclusive + 1); }
+        public bool Chance(double p) { return Next() < p; }
+        public T Pick<T>(IList<T> list) { return list[Int(list.Count)]; }
         public void Shuffle<T>(IList<T> list)
         {
             for (int i = list.Count - 1; i > 0; i--)
             {
-                int j = r.Next(i + 1);
+                int j = Int(i + 1);
                 T t = list[i]; list[i] = list[j]; list[j] = t;
             }
         }

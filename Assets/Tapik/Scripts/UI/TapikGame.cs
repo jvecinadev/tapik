@@ -48,6 +48,7 @@ namespace Tapik.UI
             SetupScene();
             TapikAudio.Ensure(gameObject);
             Refresh();
+            StartIntro();
         }
 
         void SetupScene()
@@ -613,34 +614,79 @@ namespace Tapik.UI
         }
 
         /// <summary>Card size for choice and pile grids: big when there are few to read, still large when many.</summary>
-        static Vector2 CardCell(int count) { return count <= 5 ? new Vector2(290, 430) : new Vector2(240, 356); }
+        static Vector2 CardCell(int count) { return count <= 5 ? new Vector2(300, 446) : count <= 12 ? new Vector2(262, 390) : new Vector2(240, 356); }
 
         // ========================== Choice overlay ==========================
 
         void BuildChoice(ChoiceRequest req)
         {
             if (pickedFor != req) { picked.Clear(); pickedFor = req; overlayPos = 1f; }
-            var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.92f), "Overlay");
+            var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.94f), "Overlay");
             Stretch(dim.rectTransform);
-            var pr = Title(dim.transform, req.Prompt, 34);
-            Anchor(pr.rectTransform, 0, 0.88f, 1, 0.98f);
+            var vg = Box(dim.transform, new Color(0, 0, 0, 0.6f), "Vignette"); vg.sprite = Tex.Vignette; vg.raycastTarget = false;
+            Stretch(vg.rectTransform);
 
-            RectTransform content;
-            var sr = Scroll(dim.transform, out content);
-            Anchor((RectTransform)sr.transform, 0.04f, 0.14f, 0.96f, 0.87f);
-            var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = CardCell(req.Options.Count); grid.spacing = new Vector2(26, 26);
-            grid.childAlignment = TextAnchor.UpperCenter;
-            grid.padding = new RectOffset(16, 16, 16, 16);
-            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Prompt: the question as a title, the rule in a quieter line under it.
+            bool paidSkip = req.Prompt != null && req.Prompt.Contains("skip it for");
+            string head = req.Prompt, hint;
+            if (paidSkip) { head = "Pumili ng Bagong Baraha"; hint = "Choose a card to add to your deck, or skip it for " + run.SkipBarya + " Barya."; }
+            else if (req.PreviewUpgrade) { head = "Pumili ng Babasbasan"; hint = req.Prompt + "  Green text shows what the upgrade changes."; }
+            else hint = req.Max > 1 ? "Choose up to " + req.Max + "." : req.Min == 0 ? "Optional." : "";
+            var pr = Title(dim.transform, head, 48);
+            Anchor(pr.rectTransform, 0, 0.885f, 1, 0.975f);
+            if (!string.IsNullOrEmpty(hint))
+            {
+                var hl = Label(dim.transform, hint, 22, TextDim);
+                Anchor(hl.rectTransform, 0.1f, 0.84f, 0.9f, 0.89f);
+            }
 
             bool popNow = req != poppedFor; poppedFor = req; int popIndex = 0;
+            bool few = req.Options.Count <= 5;
+            Transform content; Vector2 cell;
+            ScrollRect sr = null;
+            if (few)
+            {
+                // A handful of options: large cards in one centred row, the chosen one lifted and lit.
+                cell = req.Options.Count <= 3 ? new Vector2(350, 520) : new Vector2(300, 446);
+                var row = HRow(dim.transform, req.Options.Count <= 3 ? 60 : 36, TextAnchor.MiddleCenter);
+                Anchor((RectTransform)row.transform, 0, 0.17f, 1, 0.83f);
+                content = row.transform;
+            }
+            else
+            {
+                RectTransform rc;
+                sr = Scroll(dim.transform, out rc);
+                Anchor((RectTransform)sr.transform, 0.04f, 0.15f, 0.96f, 0.83f);
+                var grid = rc.gameObject.AddComponent<GridLayoutGroup>();
+                cell = CardCell(req.Options.Count); grid.cellSize = cell; grid.spacing = new Vector2(28, 28);
+                grid.childAlignment = TextAnchor.UpperCenter;
+                grid.padding = new RectOffset(16, 16, 26, 16);
+                rc.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                content = rc;
+            }
+
             foreach (var o in req.Options)
             {
                 var opt = o;
                 var shown = req.PreviewUpgrade ? new CardInstance(o.Def, true) : o;
                 bool sel = picked.Contains(o);
-                var choiceCard = CardView(content, shown, grid.cellSize.x, grid.cellSize.y, shown.BaseCost, true, sel, Do(() =>
+                Transform parent = content;
+                if (few)
+                {
+                    // Holder in the layout; the card inside can move (lift) without fighting the layout.
+                    var slot = MakeRect("Slot", content); Size(slot, cell.x, cell.y + 40);
+                    if (sel)
+                    {
+                        var g = Box(slot, new Color(1f, 0.82f, 0.35f, 0.42f), "Chosen"); g.sprite = Tex.Glow; g.raycastTarget = false;
+                        Place(g.rectTransform, 0.5f, 0.5f, cell.x * 1.6f, cell.y * 1.35f, 0, 22);
+                        var tag = RBox(slot, Gold, "Tag", 3f); tag.raycastTarget = false;
+                        Place(tag.rectTransform, 0.5f, 0, 150, 32, 0, 4);
+                        var tl = Label(tag.transform, "<b>NAPILI</b>", 17, new Color(0.15f, 0.08f, 0.02f)); Stretch(tl.rectTransform);
+                    }
+                    var inner = MakeRect("Card", slot); Place(inner, 0.5f, 0.5f, cell.x, cell.y, 0, sel ? 34 : 14);
+                    parent = inner;
+                }
+                var choiceCard = CardView(parent, shown, cell.x, cell.y, shown.BaseCost, true, sel, Do(() =>
                 {
                     if (picked.Contains(opt)) picked.Remove(opt);
                     else
@@ -649,27 +695,44 @@ namespace Tapik.UI
                         if (picked.Count < req.Max) picked.Add(opt);
                     }
                 }));
-                if (popNow) choiceCard.gameObject.AddComponent<PopIn>().Delay = 0.04f + popIndex * 0.06f;
+                if (few) Stretch((RectTransform)choiceCard.transform);
+                if (popNow) (few ? parent.parent : choiceCard.transform).gameObject.AddComponent<PopIn>().Delay = 0.05f + popIndex * 0.08f;
                 popIndex++;
             }
 
-            bool ok = picked.Count >= req.Min && picked.Count <= req.Max;
-            bool paidSkip = req.Prompt != null && req.Prompt.Contains("skip it for");
-            string label = picked.Count == 0 && req.Min == 0 ? (paidSkip ? "Laktawan  +" + run.SkipBarya + " Barya" : "Skip") : "Confirm (" + picked.Count + "/" + req.Max + ")";
-            var cb = GoButton(dim.transform, label, Do(() =>
+            // Actions: skip (if allowed) and confirm are separate, so neither is ambiguous.
+            bool ok = picked.Count >= req.Min && picked.Count <= req.Max && picked.Count > 0;
+            var actions = HRow(dim.transform, 28, TextAnchor.MiddleCenter);
+            Anchor((RectTransform)actions.transform, 0, 0.025f, 1, 0.125f);
+            System.Action resolve = () =>
             {
                 var list = new List<CardInstance>(picked);
                 picked.Clear(); pickedFor = null;
                 if (run.Choice == req) run.ResolveDeckChoice(list);
                 else run.ResolveCombatChoice(list);
-            }), 320, 80);
+            };
+            if (req.Min == 0)
+            {
+                var skip = Btn(actions.transform, paidSkip ? "<b>Laktawan</b>   <size=20><color=#f2c75a>+" + run.SkipBarya + " Barya</color></size>" : "<b>Laktawan</b>", ButtonCol,
+                               Do(() => { picked.Clear(); resolve(); }), 26);
+                Size(skip, 300, 74);
+                Frame(skip.transform, GoldDim, 1);
+                if (paidSkip) Tip(skip, "Keep your deck lean and take " + run.SkipBarya + " Barya instead.");
+            }
+            string confirm = req.Max > 1 ? "Kumpirmahin (" + picked.Count + "/" + req.Max + ")" : paidSkip ? "Kunin ang Baraha" : "Kumpirmahin";
+            var cb = GoButton(actions.transform, confirm, Do(resolve), 340, 74);
             cb.interactable = ok;
-            Anchor((RectTransform)cb.transform, 0.4f, 0.03f, 0.6f, 0.11f);
+            if (!ok) Tip(cb, req.Max > 1 ? "Select " + Mathf.Max(1, req.Min) + " or more cards." : "Click a card to select it.");
+            else AddPulse(cb, 0.035f, 0, 2.2f);   // ready: draw the eye to confirm
 
-            Canvas.ForceUpdateCanvases();
-            sr.verticalNormalizedPosition = overlayPos;
-            overlayScroll = sr;
+            if (sr != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                sr.verticalNormalizedPosition = overlayPos;
+                overlayScroll = sr;
+            }
         }
+
 
         void BuildPile()
         {
@@ -700,67 +763,13 @@ namespace Tapik.UI
             Anchor((RectTransform)close.transform, 0.42f, 0.03f, 0.58f, 0.11f);
         }
 
-        // ========================== Rewards ==========================
-
-        void BuildRewards(RectTransform body)
-        {
-            var t = Title(body, "Tagumpay!");
-            Anchor(t.rectTransform, 0, 0.86f, 1, 0.99f);
-            var sub = Label(body, "Victory. Take your rewards.", 24, TextDim);
-            Anchor(sub.rectTransform, 0, 0.81f, 1, 0.87f);
-
-            var col = VCol(body, 14, TextAnchor.UpperCenter);
-            Anchor((RectTransform)col.transform, 0.2f, 0.14f, 0.8f, 0.8f);
-            foreach (var r in run.Rewards)
-            {
-                var rw = r;
-                if (r.Kind == RewardKind.BossRelic && !r.Claimed)
-                {
-                    Size(Label(col.transform, "<b>Choose 1 boss relic</b>", 26, TextMain), -1, 40);
-                    var row = HRow(col.transform, 18);
-                    foreach (var rel in r.RelicChoices)
-                    {
-                        var rr = rel;
-                        var tile = Tile(row.transform, RelicSprite(rel), Color.white, rel.Name, rel.Text, new Color(0.25f, 0.1f, 0.14f, 0.95f), Do(() => run.ChooseBossRelic(rw, rr)), 330, 300);
-                    }
-                    continue;
-                }
-                RewardRow(col.transform, r);
-            }
-            var go = GoButton(body, "Continue", Do(() => run.LeaveRewards()));
-            Place((RectTransform)go.transform, 0.5f, 0.06f, 300, 74);
-        }
-
-        void RewardRow(Transform parent, Reward r)
-        {
-            var rw = r;
-            var b = Btn(parent, null, new Color(0.15f, 0.11f, 0.19f, 0.95f), Do(() => run.ClaimReward(rw)), 28, !r.Claimed);
-            Size(b, 640, 84);
-            Frame(b.transform, r.Claimed ? new Color(1, 1, 1, 0.08f) : GoldDim, 1);
-            RectTransform ic;
-            string tip = null;
-            switch (r.Kind)
-            {
-                case RewardKind.Barya: ic = Icon(b.transform, Icons.Thing("barya"), Color.white, 66).rectTransform; break;
-                case RewardKind.Potion: ic = Icon(b.transform, PotionSprite(r.Potion), Color.white, 66).rectTransform; tip = "<b>" + r.Potion.Name + "</b>\n" + r.Potion.Text; break;
-                case RewardKind.Relic: ic = Icon(b.transform, RelicSprite(r.Relic), Color.white, 66).rectTransform; tip = "<b>" + r.Relic.Name + "</b>\n" + r.Relic.Text; break;
-                case RewardKind.Cards: ic = MiniCardFan(b.transform, 66); tip = "Pick one of " + (r.Cards != null ? r.Cards.Count : 3) + " cards, or skip."; break;
-                default: ic = Icon(b.transform, r.Relic != null ? RelicSprite(r.Relic) : Icons.Thing("chest"), Color.white, 66).rectTransform; break;
-            }
-            ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f); ic.anchoredPosition = new Vector2(48, 0);
-            string label = r.Kind == RewardKind.Potion ? r.Potion.Name : r.Kind == RewardKind.Relic ? r.Relic.Name : r.Label;
-            var t = Label(b.transform, "<b>" + label + "</b>" + (r.Claimed ? "   <size=18><color=#8f8a86>taken</color></size>" : ""), 28, r.Claimed ? TextDim : TextMain, TextAnchor.MiddleLeft);
-            Stretch(t.rectTransform, 96, 0, 12, 0);
-            if (tip != null) Tip(b, tip);
-        }
-
         // ========================== Biyaya (rest) ==========================
 
         void BuildRest(RectTransform body)
         {
             var t = Title(body, "Biyaya");
             Anchor(t.rectTransform, 0, 0.84f, 1, 0.98f);
-            var sub = Label(body, "A place of blessing. Choose one.", 26, TextDim);
+            var sub = Label(body, run.CampShopAvailable ? "The last fire before the boss. Visit the hermit if you like, then choose one blessing." : "A place of blessing. Choose one.", 26, TextDim);
             Anchor(sub.rectTransform, 0, 0.78f, 1, 0.84f);
             var row = HRow(body, 50, TextAnchor.MiddleCenter);
             Anchor((RectTransform)row.transform, 0, 0.12f, 1, 0.76f);
@@ -770,6 +779,9 @@ namespace Tapik.UI
             bool canUp = run.Deck.Any(k => k.CanUpgrade);
             Tile(row.transform, Icons.Thing("pagpapala"), Color.white, "Pagpapala", canUp ? "Bless a card.\nUpgrade 1 card in your deck." : "No card can be upgraded.",
                 new Color(0.1f, 0.2f, 0.14f, 0.95f), Do(() => run.RestUpgrade()), 440, 440, canUp);
+            if (run.CampShopAvailable)
+                Tile(row.transform, Icons.Thing("bayong"), Color.white, "Ermitanyo", "The hermit keeps a stall by the fire.\nSpend your Barya before the boss, then come back to rest.",
+                    new Color(0.24f, 0.18f, 0.08f, 0.95f), Do(() => run.VisitCampShop()), 440, 440);
         }
 
         // ========================== Merchant ==========================
@@ -825,7 +837,7 @@ namespace Tapik.UI
             if (run.ShopUpgradeUsed) Size(Label(hc.transform, "Used", 22, TextDim), 190, 40);
             else PriceTag(hc.transform, run.UpgradePrice, run.Barya >= run.UpgradePrice);
 
-            var leave = Btn(body, "<b>Leave</b>", ButtonCol, Do(() => run.ReturnToMap()), 28);
+            var leave = Btn(body, run.InCampShop ? "<b>Bumalik sa Apoy</b>" : "<b>Leave</b>", ButtonCol, Do(() => run.ReturnToMap()), 28);
             Place((RectTransform)leave.transform, 0.5f, 0.05f, 240, 66);
             Frame(leave.transform, GoldDim, 1);
         }
@@ -857,7 +869,7 @@ namespace Tapik.UI
             else
             {
                 var col = VCol(body, 18, TextAnchor.MiddleCenter);
-                Anchor((RectTransform)col.transform, 0.2f, 0.18f, 0.8f, 0.8f);
+                Anchor((RectTransform)col.transform, 0.2f, 0.06f, 0.8f, 0.84f);
                 var hold = MakeRect("I", col.transform); Size(hold, 200, 200);
                 if (run.TreasureRelic != null)
                 {
@@ -869,6 +881,30 @@ namespace Tapik.UI
                 {
                     Icon(hold, Icons.Thing("barya"), Color.white, 200);
                     Size(Label(col.transform, "<b>+50 Barya</b>", 38, Gold), -1, 56);
+                }
+                if (run.LockedChestOffered)
+                {
+                    var lk = RBox(col.transform, new Color(0.08f, 0.06f, 0.1f, 0.95f), "Locked", 1.4f);
+                    Size(lk, 900, 128);
+                    Frame(lk.transform, run.LockedOpened ? new Color(0.5f, 0.85f, 0.55f, 0.6f) : GoldDim, 1.5f);
+                    var li = Icon(lk.transform, run.LockedOpened ? RelicSprite(run.LockedRelic) : Icons.Thing("chest"), run.LockedOpened ? Color.white : new Color(0.6f, 0.55f, 0.6f), 96).rectTransform;
+                    li.anchorMin = li.anchorMax = new Vector2(0, 0.5f); li.anchoredPosition = new Vector2(70, 0);
+                    string txt = run.LockedOpened
+                        ? "<b>" + run.LockedRelic.Name + "</b>\n<size=18><color=#cfc6b8>" + run.LockedRelic.Text + "</color></size>"
+                        : "<b>Nakakandadong Baul</b>\n<size=18><color=#cfc6b8>A second chest, locked. The hermit left the key, for a price. Inside: a random common relic.</color></size>";
+                    var lt = Label(lk.transform, txt, 24, TextMain, TextAnchor.MiddleLeft);
+                    Stretch(lt.rectTransform, 130, 0, run.LockedOpened ? 20 : 250, 0);
+                    if (!run.LockedOpened)
+                    {
+                        bool can = run.CanOpenLocked;
+                        var ob = Btn(lk.transform, null, can ? new Color(0.42f, 0.3f, 0.1f) : new Color(0.16f, 0.15f, 0.17f), Do(() => run.OpenLockedChest()), 24, can);
+                        var ort = (RectTransform)ob.transform; ort.anchorMin = ort.anchorMax = new Vector2(1, 0.5f); ort.pivot = new Vector2(1, 0.5f);
+                        ort.sizeDelta = new Vector2(210, 64); ort.anchoredPosition = new Vector2(-22, 0);
+                        var cr = Coin(ob.transform, 30); cr.anchorMin = cr.anchorMax = new Vector2(0, 0.5f); cr.anchoredPosition = new Vector2(34, 0);
+                        var ol = Label(ob.transform, "<b>Buksan  " + run.LockedChestPrice + "</b>", 24, can ? Color.white : TextDim, TextAnchor.MiddleLeft);
+                        Stretch(ol.rectTransform, 58, 0, 6, 0);
+                        Tip(ob, can ? "Pay " + run.LockedChestPrice + " Barya to open it." : "You need " + run.LockedChestPrice + " Barya.");
+                    }
                 }
                 GoButton(col.transform, "Continue", Do(() => run.ReturnToMap()));
             }
@@ -953,11 +989,12 @@ namespace Tapik.UI
             // Souls banked into the Pamana: the reason to start another run.
             BankIfFinished(won);
             var bank = RBox(col.transform, new Color(0.06f, 0.07f, 0.13f, 0.92f), "Bank", 2f);
-            Size(bank, 760, 92);
+            Size(bank, 760, run.BaryaSouls > 0 ? 120 : 92);
             Frame(bank.transform, new Color(0.55f, 0.75f, 1f, 0.55f), 1.5f);
             var bi = Icon(bank.transform, Icons.Thing("kaluluwa"), Color.white, 74).rectTransform;
             bi.anchorMin = bi.anchorMax = new Vector2(0, 0.5f); bi.anchoredPosition = new Vector2(56, 0);
             var bt = Label(bank.transform, "<b>+" + run.Kaluluwa + " Kaluluwa</b>" + (lastRunRecord ? "   <color=#f2c75a><b>BAGONG REKORD!</b></color>" : "")
+                + (run.BaryaSouls > 0 ? "\n<size=19><color=#f2c75a>Kasama ang +" + run.BaryaSouls + " mula sa " + run.Barya + " naiwang Barya</color></size>" : "")
                 + "\n<size=19><color=#9fb4d8>Kabuuan: " + Legacy.Souls + "  ·  spend them on Pamana for permanent bonuses</color></size>", 32, new Color(0.86f, 0.93f, 1f), TextAnchor.MiddleLeft);
             Stretch(bt.rectTransform, 110, 0, 20, 0);
             if (lastRunRecord) AddPulse(bank, 0.02f, 0f, 2.5f);

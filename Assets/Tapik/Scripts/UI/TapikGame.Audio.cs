@@ -13,6 +13,7 @@ namespace Tapik.UI
 
         void UpdateMood()
         {
+            if (introPlaying) { TapikAudio.SetMood(AudioMood.Silent); return; }
             if (run == null || run.Screen == Tapik.Core.Screen.CharacterSelect) { TapikAudio.SetMood(AudioMood.Menu); return; }
             switch (run.Screen)
             {

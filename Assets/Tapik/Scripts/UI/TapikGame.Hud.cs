@@ -72,7 +72,7 @@ namespace Tapik.UI
                 hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
                 fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
             };
-            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant), on Hasa upgrades and in events.", 132);
+            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant, and always at the last fire before each boss), on Hasa upgrades and in events. Whatever is left when the run ends becomes Kaluluwa, 1 per " + Run.BaryaPerSoul + ".", 132);
             BaryaCounter(by.GetComponentInChildren<Text>());
             Divider(row.transform);
 
@@ -148,13 +148,19 @@ namespace Tapik.UI
 
             if (pausePage == "confirm")
             {
-                prt.sizeDelta = new Vector2(640, 420);
-                Size(Title(col.transform, "Iwan ang Laban?", 46), 560, 70);
-                Size(Label(col.transform, "Babalik ka sa main menu.\nMawawala ang kasalukuyang takbo.", 24, TextDim), 560, 80);
-                var yes = MenuButton(col.transform, "OO, UMALIS", Do(() => { run = null; paused = false; page = Page.MainMenu; plan.Clear(); }));
-                Size(yes, 460, 70);
+                prt.sizeDelta = new Vector2(660, 520);
+                Size(Title(col.transform, "Bumalik sa Menu?", 46), 580, 70);
+                bool midStep = run.Screen != Tapik.Core.Screen.Map;
+                Size(Label(col.transform, "Naka-save ang iyong takbo." + (midStep ? "\n<size=19><color=#9a98a2>Pagbalik mo, uulitin ang hakbang na ito mula sa simula.</color></size>" : ""), 24, TextDim), 580, 80);
+                var yes = MenuButton(col.transform, "I-SAVE AT BUMALIK", Do(() => { SaveWatch(); run = null; paused = false; page = Page.MainMenu; plan.Clear(); }));
+                Size(yes, 480, 70);
+                var abandon = Btn(col.transform, "<b>TALIKURAN ANG TAKBO</b>  <size=16>(burahin)</size>", new Color(0.3f, 0.08f, 0.1f, 0.95f),
+                                  Do(() => { DeleteSave(); writtenCheckpoint = null; run = null; paused = false; page = Page.MainMenu; plan.Clear(); }), 22);
+                Size(abandon, 480, 60);
+                Frame(abandon.transform, new Color(0.9f, 0.4f, 0.35f, 0.55f), 1);
+                Tip(abandon, "Abandon this run for good. The save is deleted.");
                 var no = MenuButton(col.transform, "HINDI", Do(() => pausePage = "menu"));
-                Size(no, 460, 70);
+                Size(no, 480, 64);
                 return;
             }
 
@@ -167,7 +173,7 @@ namespace Tapik.UI
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
             PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
             PauseButton(col.transform, Icons.Gear, "MGA SETTING", Do(() => pausePage = "settings"));
-            PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
+            PauseButton(col.transform, Icons.Door, "I-SAVE AT BUMALIK", Do(() => pausePage = "confirm"));
             PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }
 
