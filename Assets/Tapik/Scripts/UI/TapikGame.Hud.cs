@@ -66,6 +66,12 @@ namespace Tapik.UI
             var frt = fillBg.rectTransform; frt.anchorMin = new Vector2(0.36f, 0.14f); frt.anchorMax = new Vector2(0.9f, 0.14f); frt.offsetMin = new Vector2(0, -2); frt.offsetMax = new Vector2(0, 2);
             var fill = Box(fillBg.transform, Danger, "Fill"); fill.raycastTarget = false;
             Anchor(fill.rectTransform, 0, 0, Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
+            var hpText = hp.GetComponentInChildren<Text>(); var fillRt = fill.rectTransform;
+            hp.gameObject.AddComponent<LiveTick>().Tick = () =>
+            {
+                hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
+                fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
+            };
             Stat(row.transform, null, Gold, run.Barya.ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant).", 132);
             Divider(row.transform);
 
@@ -162,6 +168,7 @@ namespace Tapik.UI
         void BuildPause()
         {
             if (pausePage == "book") { BuildCardBook(() => pausePage = "menu"); return; }
+            if (pausePage == "help") { BuildHelp(() => pausePage = "menu"); return; }
 
             var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.82f), "Pause");
             Stretch(dim.rectTransform);
@@ -189,23 +196,38 @@ namespace Tapik.UI
                 return;
             }
 
-            prt.sizeDelta = new Vector2(640, 600);
+            prt.sizeDelta = new Vector2(640, 690);
             var head = Title(col.transform, "N A K A H I N T O", 50);
             Size(head, 560, 76);
             Size(Label(col.transform, run.Character.Name + "  ·  " + ActName(run.Act), 22, TextDim), 560, 34);
             var orn = Box(col.transform, GoldDim, "Line"); orn.raycastTarget = false; Size(orn, 380, 2);
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
+            PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
-            PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit);
+            PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }
 
-        static void PauseButton(Transform parent, Sprite icon, string title, Action onClick)
+        /// <summary>A pause-menu row: an icon medallion on the left, the label beside it, a soft hover highlight.</summary>
+        static void PauseButton(Transform parent, Sprite icon, string title, Action onClick, bool danger = false)
         {
-            var b = MenuButton(parent, title, onClick);
-            Size(b, 480, 72);
-            var ic = Icon(b.transform, icon, Gold, 30).rectTransform;
-            ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f); ic.anchoredPosition = new Vector2(70, 0);
+            var b = Btn(parent, null, danger ? new Color(0.24f, 0.08f, 0.09f, 0.95f) : new Color(0.15f, 0.1f, 0.18f, 0.95f), onClick);
+            var cb = b.colors;
+            cb.normalColor = new Color(0.78f, 0.76f, 0.8f, 1f); cb.highlightedColor = Color.white; cb.selectedColor = cb.normalColor; cb.pressedColor = new Color(0.65f, 0.6f, 0.6f, 1f); cb.fadeDuration = 0.1f;
+            b.colors = cb;
+            Size(b, 480, 74);
+            Frame(b.transform, danger ? new Color(0.9f, 0.4f, 0.35f, 0.55f) : GoldDim, 1.5f);
+
+            var med = Box(b.transform, new Color(0.06f, 0.04f, 0.08f, 1f), "Medallion"); med.sprite = Tex.Disc; med.raycastTarget = false;
+            var mrt = med.rectTransform; mrt.anchorMin = mrt.anchorMax = new Vector2(0, 0.5f); mrt.sizeDelta = new Vector2(54, 54); mrt.anchoredPosition = new Vector2(44, 0);
+            var glow = Box(med.transform, new Color(1f, 0.75f, 0.35f, 0.18f), "Glow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
+            Stretch(glow.rectTransform, -14, -14, -14, -14);
+            Icon(med.transform, Icons.Ring, danger ? new Color(0.95f, 0.45f, 0.4f) : Gold, 54);
+            if (icon != null) Icon(med.transform, icon, danger ? new Color(1f, 0.6f, 0.55f) : Gold, 24);
+            else { var q = Label(med.transform, "<b>?</b>", 30, Gold); Stretch(q.rectTransform, 0, 0, 0, 2); }
+
+            var t = Label(b.transform, "<b>" + title + "</b>", 28, TextMain, TextAnchor.MiddleLeft);
+            Stretch(t.rectTransform, 92, 0, 20, 0);
         }
 
         void TogglePause()

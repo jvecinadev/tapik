@@ -106,6 +106,7 @@ namespace Tapik.UI
             cb.disabledColor = new Color(0.75f, 0.75f, 0.75f, 1f);
             b.colors = cb;
             if (onClick != null) b.onClick.AddListener(() => onClick());
+            img.gameObject.AddComponent<ButtonFeel>();
             if (label != null)
             {
                 var t = Label(img.transform, label, size, interactable ? TextMain : TextDim, TextAnchor.MiddleCenter, true);

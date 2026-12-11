@@ -13,7 +13,7 @@ namespace Tapik.UI
 {
     public partial class TapikGame
     {
-        enum Page { MainMenu, CharacterSelect, CardBook }
+        enum Page { MainMenu, CharacterSelect, CardBook, Help }
         Page page = Page.MainMenu;
 
         // Card Book state
@@ -32,6 +32,7 @@ namespace Tapik.UI
             switch (page)
             {
                 case Page.CardBook: BuildCardBook(); break;
+                case Page.Help: BuildHelp(() => page = Page.MainMenu); break;
                 case Page.CharacterSelect:
                     Backdrop(root, 0.55f);
                     BuildTitle();
@@ -65,9 +66,17 @@ namespace Tapik.UI
             Anchor(tag.rectTransform, 0, 0.52f, 1, 0.57f);
 
             var col = VCol(root, 18, TextAnchor.UpperCenter);
-            Anchor((RectTransform)col.transform, 0.35f, 0.08f, 0.65f, 0.48f);
+            Anchor((RectTransform)col.transform, 0.35f, 0.04f, 0.65f, 0.5f);
             MenuButton(col.transform, "MAGLARO", Do(() => page = Page.CharacterSelect));
             MenuButton(col.transform, "AKLAT NG BARAHA", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
+            var help = MenuButton(col.transform, "PAANO MAGLARO", Do(() => { page = Page.Help; helpTab = 0; }));
+            if (!HelpSeen)
+            {
+                var badge = RBox(help.transform, Ember, "New", 4f); badge.raycastTarget = false;
+                var brt2 = badge.rectTransform; brt2.anchorMin = brt2.anchorMax = new Vector2(1, 1); brt2.sizeDelta = new Vector2(76, 30); brt2.anchoredPosition = new Vector2(-30, -2);
+                var bl = Label(badge.transform, "<b>BAGO</b>", 16, Color.white); Stretch(bl.rectTransform);
+                AddPulse(badge, 0.06f, 0f, 3f);
+            }
             MenuButton(col.transform, "UMALIS", Quit);
         }
 
