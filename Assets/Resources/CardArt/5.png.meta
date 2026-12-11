@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 10_0
+      name: nuno
       rect:
         serializedVersion: 2
         x: 130
@@ -137,7 +137,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10_1
+      name: mambabarang
       rect:
         serializedVersion: 2
         x: 880
@@ -181,7 +181,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10_3
+      name: sigbin
       rect:
         serializedVersion: 2
         x: 130
@@ -203,7 +203,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10_4
+      name: kapre
       rect:
         serializedVersion: 2
         x: 884
@@ -247,7 +247,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10_6
+      name: tikbalang
       rect:
         serializedVersion: 2
         x: 126
@@ -269,7 +269,7 @@ TextureImporter:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: 10_7
+      name: magindara
       rect:
         serializedVersion: 2
         x: 871
@@ -328,15 +328,15 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":3.0,"y":3.0},"gridSpriteSize":{"x":826.0,"y":1169.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      10_0: -5099292496197868168
-      10_1: 416558931
       10_2: -1040207304
-      10_3: 1223309578
-      10_4: 755906410
       10_5: -1199724785
-      10_6: 652479616
-      10_7: -1693112878
       10_8: 662622300
+      kapre: 755906410
+      magindara: -1693112878
+      mambabarang: 416558931
+      nuno: -5099292496197868168
+      sigbin: 1223309578
+      tikbalang: 652479616
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

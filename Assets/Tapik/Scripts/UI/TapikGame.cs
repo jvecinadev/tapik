@@ -165,7 +165,13 @@ namespace Tapik.UI
                     "<b>Relic — " + relic.Name + ":</b> " + relic.Text + "\n" +
                     "<b>Card — " + card.Name + " (" + card.Cost + "):</b> " + card.Text,
                     22, TextMain, TextAnchor.UpperLeft, true);
-                Stretch(t.rectTransform, 18, 14, 18, 14);
+                var portrait = Art(ch.Id);
+                if (portrait == null) { Stretch(t.rectTransform, 18, 14, 18, 14); continue; }
+                var slot = MakeRect("Portrait", b.transform);
+                slot.anchorMin = new Vector2(0, 0); slot.anchorMax = new Vector2(0, 1);
+                slot.offsetMin = new Vector2(10, 10); slot.offsetMax = new Vector2(215, -10);
+                Stretch(ArtFrame(slot, portrait, Color.white).rectTransform);
+                Stretch(t.rectTransform, 228, 14, 14, 14);
             }
         }
 
@@ -485,6 +491,8 @@ namespace Tapik.UI
         {
             var b = Btn(parent, null, selected ? Gold : new Color(0.08f, 0.07f, 0.08f), onClick);
             Size(b, w, h);
+            var sprite = Art(card.Def.Code);
+            if (sprite != null) { ArtCardFace(b.transform, card, sprite, cost, playable); return b; }
             var face = Box(b.transform, playable ? TypeColor(card.Def.Type) : TypeColor(card.Def.Type) * 0.55f, "Face");
             face.raycastTarget = false;
             Stretch(face.rectTransform, 5, 5, 5, 5);
@@ -508,6 +516,55 @@ namespace Tapik.UI
             var text = Label(face.transform, card.Text, 19, TextMain, TextAnchor.MiddleCenter, true);
             Anchor(text.rectTransform, 0.06f, 0.03f, 0.94f, 0.47f);
             return b;
+        }
+
+        // ========================== Card art ==========================
+        // Sprites in Assets/Resources/CardArt, sliced and named by card code (A01, U05...) or character id (kapre...).
+
+        static Dictionary<string, Sprite> artById;
+
+        static Sprite Art(string id)
+        {
+            if (artById == null)
+            {
+                artById = new Dictionary<string, Sprite>();
+                foreach (var s in Resources.LoadAll<Sprite>("CardArt")) artById[s.name] = s;
+            }
+            Sprite sp;
+            return id != null && artById.TryGetValue(id, out sp) ? sp : null;
+        }
+
+        /// <summary>A rect inside parent that keeps the sprite's aspect ratio, showing the sprite. Children anchor to the art itself.</summary>
+        static Image ArtFrame(Transform parent, Sprite sprite, Color tint)
+        {
+            var img = Box(parent, tint, "Art");
+            img.sprite = sprite; img.raycastTarget = false;
+            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = sprite.rect.width / sprite.rect.height;
+            return img;
+        }
+
+        // The art already shows the name, type and base text. The game adds the cost (in the art's empty circle)
+        // and, for upgraded cards, the upgraded text over the art's text box.
+        static void ArtCardFace(Transform parent, CardInstance card, Sprite sprite, int cost, bool playable)
+        {
+            var art = ArtFrame(parent, sprite, playable ? Color.white : new Color(0.5f, 0.5f, 0.5f));
+            Stretch(art.rectTransform, 5, 5, 5, 5);
+
+            if (!card.Has(CardFlags.Unplayable))
+            {
+                var ct = Label(art.transform, "<b>" + cost + "</b>", 26, cost != card.BaseCost ? new Color(0.6f, 1f, 0.6f) : Color.white, TextAnchor.MiddleCenter, true);
+                Anchor(ct.rectTransform, 0.005f, 0.765f, 0.13f, 0.855f);
+                var sh = ct.gameObject.AddComponent<Outline>(); sh.effectColor = new Color(0, 0, 0, 0.8f);
+            }
+            if (card.Upgraded)
+            {
+                var box = Box(art.transform, new Color(0.04f, 0.3f, 0.3f, 0.96f), "UpgradedText"); box.raycastTarget = false;
+                Anchor(box.rectTransform, 0.08f, 0.09f, 0.92f, 0.33f);
+                var t = Label(box.transform, "<b>+</b> " + card.Text, 18, new Color(0.7f, 1f, 0.7f), TextAnchor.MiddleCenter, true);
+                Stretch(t.rectTransform, 6, 4, 6, 4);
+            }
         }
 
         // ========================== Choice overlay ==========================
