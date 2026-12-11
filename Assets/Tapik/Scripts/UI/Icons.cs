@@ -58,6 +58,32 @@ namespace Tapik.UI
             }
         }
 
+        /// <summary>The outline of <see cref="Rounded"/>, <paramref name="stroke"/> sprite pixels thick, for frames that follow its corners.</summary>
+        public static Sprite RoundedRing(int stroke)
+        {
+            stroke = Mathf.Clamp(stroke, 1, 14);
+            string key = "rring" + stroke;
+            Sprite s;
+            if (cache.TryGetValue(key, out s) && s != null) return s;
+            const int n = 64; const float r = 18;
+            var px = new Color32[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = Mathf.Max(0, Mathf.Abs(x + 0.5f - n / 2f) - (n / 2f - r));
+                    float dy = Mathf.Max(0, Mathf.Abs(y + 0.5f - n / 2f) - (n / 2f - r));
+                    float d = Mathf.Sqrt(dx * dx + dy * dy) - r;
+                    float ring = Mathf.Abs(d + stroke / 2f) - stroke / 2f;
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(0.5f - ring) * 255));
+                }
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear;
+            t.SetPixels32(px); t.Apply(false, true);
+            s = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(r + 2, r + 2, r + 2, r + 2));
+            cache[key] = s;
+            return s;
+        }
+
         // ---------- shape helpers ----------
         static float Circle(Vector2 p, float cx, float cy, float r) { return (p - new Vector2(cx, cy)).magnitude - r; }
 

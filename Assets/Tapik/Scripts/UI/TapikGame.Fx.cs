@@ -211,20 +211,23 @@ namespace Tapik.UI
             if (kb == null || run == null || busy) return;
             if (kb.escapeKey.wasPressedThisFrame)
             {
-                if (selectedCard != null || selectedPotion >= 0 || pileView != null || showLog)
+                if (!paused && (selectedCard != null || selectedPotion >= 0 || pileView != null || showLog))
                 {
                     selectedCard = null; selectedPotion = -1; pileView = null; showLog = false;
                     Refresh();
                 }
+                else if (!resolving) TogglePause();
                 return;
             }
+            if (paused) return;
             var c = run.Combat;
-            if (run.Screen != Tapik.Core.Screen.Combat || c == null || c.Over || run.Choice != null || c.Pending != null || pileView != null) return;
-            if (kb.eKey.wasPressedThisFrame) { EndTurnClick(); return; }
+            if (run.Screen != Tapik.Core.Screen.Combat || c == null || c.Over || run.Choice != null || c.Pending != null || pileView != null || resolving) return;
+            if (kb.eKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { EndTurnClick(); return; }
+            if (kb.backspaceKey.wasPressedThisFrame) { UnqueueLast(); Refresh(); return; }
             for (int i = 0; i < 10; i++)
             {
                 if (!kb[UnityEngine.InputSystem.Key.Digit1 + i].wasPressedThisFrame) continue;
-                if (i < c.Hand.Count) { ClickCard(c.Hand[i]); if (!busy) Refresh(); }
+                if (i < handOrder.Count) { ClickCard(handOrder[i]); if (!busy) Refresh(); }
                 return;
             }
 #endif

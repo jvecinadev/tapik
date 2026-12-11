@@ -108,6 +108,16 @@ namespace Tapik.UI
 
         static void Frame(Transform parent, Color c, float w)
         {
+            // On a rounded panel, draw a rounded outline that follows its corners.
+            var host = parent.GetComponent<Image>();
+            if (host != null && host.sprite == Icons.Rounded && host.type == Image.Type.Sliced)
+            {
+                float m = host.pixelsPerUnitMultiplier;
+                var ring = Box(parent, c, "Frame"); ring.raycastTarget = false;
+                ring.sprite = Icons.RoundedRing(Mathf.RoundToInt(w * m)); ring.type = Image.Type.Sliced; ring.pixelsPerUnitMultiplier = m;
+                Stretch(ring.rectTransform);
+                return;
+            }
             for (int i = 0; i < 4; i++)
             {
                 var e = Box(parent, c, "Edge"); e.raycastTarget = false;
@@ -160,12 +170,12 @@ namespace Tapik.UI
             return true;
         }
 
-        void BuildCardBook()
+        void BuildCardBook(Action onBack = null)
         {
             Backdrop(root, 0.72f);
 
             // ---- Header ----
-            var back = Btn(root, "‹ Back", new Color(0.3f, 0.2f, 0.25f, 0.9f), Do(() => page = Page.MainMenu), 26);
+            var back = Btn(root, "‹ Back", new Color(0.3f, 0.2f, 0.25f, 0.9f), Do(onBack ?? (() => page = Page.MainMenu)), 26);
             var brt = (RectTransform)back.transform;
             brt.anchorMin = brt.anchorMax = new Vector2(0, 1); brt.pivot = new Vector2(0, 1);
             brt.sizeDelta = new Vector2(170, 60); brt.anchoredPosition = new Vector2(30, -26);

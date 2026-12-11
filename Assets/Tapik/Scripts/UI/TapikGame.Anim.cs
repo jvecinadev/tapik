@@ -22,7 +22,7 @@ namespace Tapik.UI
         RectTransform shakeRt;       // the combat body, shaken on heavy hits
         Vector2 shakeHome;
         bool busy;                   // an animation is playing: clicks and keys are ignored
-        bool dealHand;               // the next combat build deals the hand in with an animation
+
 
         FighterView ViewOf(Combatant c) { FighterView v; return c != null && views.TryGetValue(c, out v) && v.Act != null ? v : null; }
 
@@ -30,30 +30,79 @@ namespace Tapik.UI
 
         // ========================== Entry points ==========================
 
-        void StartPlayCard(CardInstance k, Enemy target) { StartCoroutine(PlayCardRoutine(k, target)); }
-        void StartEndTurn() { StartCoroutine(EndTurnRoutine()); }
-
-        IEnumerator PlayCardRoutine(CardInstance k, Enemy target)
+        /// <summary>"Lumaban!": play every queued card in order, then (unless new cards were drawn) the enemies act.</summary>
+        IEnumerator ResolveTurnRoutine()
         {
-            busy = true; HideTip(); selectedCard = null; selectedPotion = -1;
+            busy = true; resolving = true; HideTip(); selectedCard = null; selectedPotion = -1;
+            var c = run.Combat;
+            var before = new HashSet<CardInstance>(c.Hand);
+            var queue = plan.ToList();
+            if (queue.Count > 0) yield return Banner("Lumaban!", Gold, 0.3f);
+
+            foreach (var pl in queue)
+            {
+                c = run.Combat;
+                if (c == null || c.Over || run.Screen != Tapik.Core.Screen.Combat) break;
+                plan.Remove(pl);
+                if (!c.Hand.Contains(pl.Card)) continue;
+                string why;
+                if (!c.CanPlay(pl.Card, out why))
+                {
+                    Toast(pl.Card.Name + ": " + why);
+                    RectTransform rt;
+                    if (cardViews.TryGetValue(pl.Card, out rt) && rt != null) StartCoroutine(Shake(rt, 10, 0.3f));
+                    yield return Wait(0.35f);
+                    continue;
+                }
+                var target = pl.Target != null && !pl.Target.Dead ? pl.Target : c.Alive.FirstOrDefault();
+                yield return ResolveCard(pl.Card, target);
+                SyncTrack();
+
+                // A card that asks for a choice (pick a card...): let the player answer, then carry on.
+                if (run.Combat != null && run.Combat.Pending != null)
+                {
+                    busy = false; Refresh();
+                    while (run.Combat != null && run.Combat.Pending != null) yield return null;
+                    busy = true; Refresh();
+                    yield return null;
+                }
+            }
+            plan.Clear();
+
+            c = run.Combat;
+            if (run.Screen != Tapik.Core.Screen.Combat || c == null || c.Over) { resolving = false; FinishAnimation(); yield break; }
+
+            // Effects drew new cards that can still be played: give the player another planning step.
+            string w;
+            bool fresh = queue.Count > 0 && c.Hand.Any(h => !before.Contains(h) && c.CanPlay(h, out w));
+            if (fresh)
+            {
+                resolving = false; FinishAnimation();
+                Toast("May bagong baraha! Maglaro pa, o pindutin ang Tapusin.");
+                yield break;
+            }
+            yield return EnemyPhase();
+        }
+
+        /// <summary>One card: it flies out of the hand, the player lunges for attacks, the effect lands, events replay.</summary>
+        IEnumerator ResolveCard(CardInstance k, Enemy target)
+        {
             var c = run.Combat;
             var pv = ViewOf(run.Player);
             bool attack = k.Def.Type == CardType.Attack;
-            if (k.Def.Target == TargetMode.Enemy && (target == null || target.Dead)) target = c.Alive.FirstOrDefault();
             var tv = k.Def.Target == TargetMode.Enemy ? ViewOf(target) : null;
 
             Vector3 dest;
+            var aliveViews = c.Alive.Select(e => ViewOf(e)).Where(v => v != null).ToList();
             if (tv != null) dest = Center(tv.Act);
-            else if (attack && c.Alive.Any(e => ViewOf(e) != null)) dest = c.Alive.Where(e => ViewOf(e) != null).Select(e => Center(ViewOf(e).Act)).Aggregate((a, b) => a + b) / c.Alive.Count(e => ViewOf(e) != null);
+            else if (attack && aliveViews.Count > 0) dest = aliveViews.Select(v => Center(v.Act)).Aggregate((a, b) => a + b) / aliveViews.Count;
             else dest = pv != null ? Center(pv.Act) : root.position;
 
-            // 1. The card leaves the hand: attacks charge the player (who then strikes), other cards fly to their target.
             bool lunge = attack && pv != null;
             RectTransform cardRt;
             if (cardViews.TryGetValue(k, out cardRt) && cardRt != null)
                 yield return FlyCard(cardRt, lunge ? Center(pv.Act) : dest, !lunge && tv != null);
 
-            // 2. The effect resolves (for attacks, at the moment the lunge lands) and its replay starts right away.
             bool done = false;
             Action resolve = () =>
             {
@@ -64,7 +113,26 @@ namespace Tapik.UI
             if (lunge) yield return Lunge(pv.Act, dest, resolve, true);
             else resolve();
             while (!done) yield return null;
+        }
+
+        IEnumerator EnemyPhase()
+        {
+            busy = true; resolving = true;
+            var c = run.Combat;
+            int i = 0;
+            foreach (var k in c.Hand.ToList())
+            {
+                RectTransform rt;
+                if (cardViews.TryGetValue(k, out rt) && rt != null) StartCoroutine(Discard(rt, i++ * 0.05f));
+            }
+            yield return Banner("Turno ng Kaaway", new Color(1f, 0.45f, 0.38f), 0.7f);
+            c.Events.Clear();
+            run.EndTurn();
+            yield return PlayEvents(c.Events.ToList(), true);
+            bool stillFighting = run.Screen == Tapik.Core.Screen.Combat && run.Combat != null && !run.Combat.Over;
+            resolving = false;
             FinishAnimation();
+            if (stillFighting) StartCoroutine(Banner("Iyong Turno", Gold, 0.6f));
         }
 
         IEnumerator Then(IEnumerator first, Action after) { yield return first; after(); }
@@ -75,7 +143,7 @@ namespace Tapik.UI
         void BusyWatchdog()
         {
             if (!busy) { busySince = Time.unscaledTime; return; }
-            if (Time.unscaledTime - busySince > 25) { busy = false; Debug.LogWarning("Tapik: combat animation timed out."); SyncTrack(); Refresh(); }
+            if (Time.unscaledTime - busySince > 45) { busy = false; resolving = false; Debug.LogWarning("Tapik: combat animation timed out."); SyncTrack(); Refresh(); }
         }
 
         void StartUsePotion(int slot, Enemy target) { StartCoroutine(UsePotionRoutine(slot, target)); }
@@ -90,31 +158,6 @@ namespace Tapik.UI
             run.UsePotion(slot, target);
             yield return PlayEvents(c.Events.ToList(), false);
             FinishAnimation();
-        }
-
-        IEnumerator DealIn(RectTransform card, int index)
-        {
-            var cg = card.gameObject.AddComponent<CanvasGroup>();
-            cg.alpha = 0;
-            card.localScale = Vector3.one * 0.4f;   // CardHover grows it back to full size
-            yield return Wait(0.06f * index);
-            yield return Tween(0.18f, t => { if (cg != null) cg.alpha = t; });
-            if (cg != null) Destroy(cg);
-        }
-
-        IEnumerator EndTurnRoutine()
-        {
-            busy = true; HideTip(); selectedCard = null; selectedPotion = -1;
-            var c = run.Combat;
-            foreach (var kv in cardViews.ToList()) if (kv.Value != null) StartCoroutine(Discard(kv.Value));
-            yield return Banner("Turno ng Kaaway", new Color(1f, 0.45f, 0.38f), 0.75f);
-            c.Events.Clear();
-            run.EndTurn();
-            yield return PlayEvents(c.Events.ToList(), true);
-            bool stillFighting = run.Screen == Tapik.Core.Screen.Combat && run.Combat != null && !run.Combat.Over;
-            dealHand = stillFighting;
-            FinishAnimation();
-            if (stillFighting) StartCoroutine(Banner("Iyong Turno", Gold, 0.7f));
         }
 
         void FinishAnimation()
@@ -273,6 +316,7 @@ namespace Tapik.UI
 
         IEnumerator FlyCard(RectTransform card, Vector3 dest, bool toEnemy)
         {
+            var motion = card.GetComponent<CardMotion>(); if (motion != null) Destroy(motion);
             var hover = card.GetComponent<CardHover>(); if (hover != null) Destroy(hover);
             card.SetParent(fx, true);
             var cg = card.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
@@ -292,12 +336,30 @@ namespace Tapik.UI
             Destroy(card.gameObject);
         }
 
-        IEnumerator Discard(RectTransform card)
+        IEnumerator Discard(RectTransform card, float delay)
         {
+            var motion = card.GetComponent<CardMotion>(); if (motion != null) Destroy(motion);
             var hover = card.GetComponent<CardHover>(); if (hover != null) Destroy(hover);
             var cg = card.gameObject.AddComponent<CanvasGroup>(); cg.blocksRaycasts = false;
-            Vector2 p0 = card.anchoredPosition;
-            yield return Tween(0.3f, t => { if (card == null) return; card.anchoredPosition = p0 + new Vector2(t * 120, -t * 260); cg.alpha = 1 - t; card.localEulerAngles = new Vector3(0, 0, -t * 20); });
+            var back = card.Find("Back");
+            yield return Wait(delay);
+            if (card == null) yield break;
+            Vector3 p0 = card.position, p1 = discardStack != null ? Center(discardStack) : card.position + Vector3.right * 600 * Px;
+            float s0 = card.localScale.y, r0 = card.localEulerAngles.z;
+            Vector3 lift = Vector3.up * 120 * Px;
+            yield return Tween(0.42f, t =>
+            {
+                if (card == null) return;
+                float e = EaseIn(t);
+                card.position = Vector3.Lerp(p0, p1, e) + lift * Mathf.Sin(t * Mathf.PI);
+                float fx = Mathf.Abs(Mathf.Cos(t * Mathf.PI));
+                if (back != null) back.gameObject.SetActive(t > 0.5f);
+                float s = Mathf.Lerp(s0, 0.42f, e);
+                card.localScale = new Vector3(s * Mathf.Max(0.03f, fx), s, 1);
+                card.localEulerAngles = new Vector3(0, 0, Mathf.LerpAngle(r0, -25, e));
+                cg.alpha = t < 0.85f ? 1 : (1 - t) / 0.15f;
+            });
+            if (card != null) card.gameObject.SetActive(false);
         }
 
         IEnumerator Dissolve(FighterView v)
