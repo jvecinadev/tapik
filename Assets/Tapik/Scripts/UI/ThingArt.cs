@@ -185,9 +185,10 @@ namespace Tapik.UI
                     }
                 case "araw":
                     return Paint(k,
-                        Lay(p => Sun(p, 0, 0, 0.42f, 0.82f), Rgb(1f, 0.72f, 0.22f), 0.5f),
-                        Glow(p => Circle(p, 0, 0, 0.4f), Rgb(1f, 0.9f, 0.5f)),
-                        Ink(p => Min(Ell(p, -0.14f, 0.06f, 0.06f, 0.03f), Ell(p, 0.14f, 0.06f, 0.06f, 0.03f), Mathf.Abs(Circle(p, 0, 0.0f, 0.2f)) - 0.02f + Mathf.Max(0, p.y + 0.05f)), Rgb(0.7f, 0.4f, 0.08f)));
+                        Lay(p => Sun(p, 0, 0, 0.42f, 0.82f), Rgb(0.85f, 0.6f, 0.22f), 0.5f),
+                        Glow(p => Circle(p, 0, 0, 0.36f), Rgb(1f, 0.82f, 0.45f)),
+                        Ink(p => Mathf.Abs(Circle(p, 0, 0, 0.24f)) - 0.018f, Rgb(0.55f, 0.3f, 0.08f, 0.8f)),
+                        Ink(p => Circle(p, 0, 0, 0.1f), Rgb(0.6f, 0.34f, 0.1f, 0.7f)));
 
                 case "kaluluwa":
                     return Paint(k,

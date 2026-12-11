@@ -36,7 +36,7 @@ namespace Tapik.UI
             Sprite s;
             if (cache.TryGetValue(key, out s) && s != null) return s;
             const int n = 160;
-            float px = 2f / n, e = px * 0.75f, stroke = 0.05f;
+            float px = 2f / n, e = px * 0.75f, stroke = 0.06f;
             var L = new Vector2(-0.62f, 0.78f);
             var outPx = new Color32[n * n];
             for (int y = 0; y < n; y++)
@@ -45,43 +45,54 @@ namespace Tapik.UI
                     var p = new Vector2((x + 0.5f) / n * 2 - 1, (y + 0.5f) / n * 2 - 1);
                     float r = 0, g = 0, b = 0, a = 0;
 
-                    // Glow halo under everything.
+                    // Glow halo under everything: a low, ember-like bloom, never a bright cartoon halo.
                     foreach (var l in layers)
                     {
                         if (!l.Glow) continue;
                         float d = l.D(p);
                         if (d <= 0) continue;
-                        float h = Mathf.Exp(-d * 7f) * 0.55f;
-                        Over(ref r, ref g, ref b, ref a, l.C, h);
+                        float h = Mathf.Exp(-d * 9f) * 0.38f;
+                        Over(ref r, ref g, ref b, ref a, Mute(l.C, 0.85f, 0.85f), h);
                     }
 
-                    // Ink outline around the union of the solid layers.
+                    // Heavy ink outline, slightly rough like a brush line.
                     float dmin = 9;
                     foreach (var l in layers) if (!l.Flat) dmin = Mathf.Min(dmin, l.D(p));
-                    float oc = Mathf.Clamp01(0.5f - (dmin - stroke) / px);
-                    Over(ref r, ref g, ref b, ref a, new Color(0.06f, 0.035f, 0.07f), oc * 0.95f);
+                    float rough = (Hash(p * 23f) - 0.5f) * 0.012f;
+                    float oc = Mathf.Clamp01(0.5f - (dmin - stroke + rough) / px);
+                    Over(ref r, ref g, ref b, ref a, new Color(0.035f, 0.02f, 0.045f), oc * 0.97f);
 
-                    // Layers, bottom to top.
+                    // Layers, bottom to top, in a dark folk style: muted colour, deep shadow falling to the
+                    // bottom-right, etched hatching in the shadow, a thin cold moonlight rim, film grain.
+                    float grain = (Hash(p * 97f) - 0.5f) * 0.07f;
                     foreach (var l in layers)
                     {
                         float d = l.D(p);
                         float cov = Mathf.Clamp01(0.5f - d / px);
                         if (cov <= 0) continue;
-                        Color c = l.C;
-                        if (!l.Flat)
+                        Color c;
+                        if (l.Flat) c = Mute(l.C, 0.7f, 0.85f);
+                        else
                         {
                             var grad = new Vector2(l.D(p + new Vector2(e, 0)) - l.D(p - new Vector2(e, 0)), l.D(p + new Vector2(0, e)) - l.D(p - new Vector2(0, e)));
                             float gm = grad.magnitude;
                             Vector2 nrm = gm > 1e-6f ? grad / gm : Vector2.zero;
-                            float rim = 1 - Mathf.Clamp01(-d / 0.16f);              // 1 at the edge, 0 deep inside
-                            float lit = Vector2.Dot(nrm, L) * rim;                   // top-left rim bright, bottom-right dark
-                            float shade = 0.8f + 0.38f * lit + 0.14f * p.y - 0.1f * p.x;
-                            float spec = l.Gloss * Mathf.Pow(Mathf.Max(0, lit), 6) * 1.4f
-                                       + l.Gloss * 0.35f * Mathf.Exp(-((p.x + 0.3f) * (p.x + 0.3f) + (p.y - 0.35f) * (p.y - 0.35f)) * 9) * (1 - rim);
-                            float inner = Mathf.Clamp01(-d / 0.03f);                 // thin dark inner line at the very edge
-                            shade *= Mathf.Lerp(0.72f, 1f, inner);
-                            c = new Color(Mathf.Clamp01(c.r * shade + spec), Mathf.Clamp01(c.g * shade + spec), Mathf.Clamp01(c.b * shade + spec), c.a);
-                            if (l.Glow) c = Color.Lerp(c, Color.white, 0.25f * (1 - rim));
+                            float rim = 1 - Mathf.Clamp01(-d / 0.18f);               // 1 at the edge, 0 deep inside
+                            float lit = Vector2.Dot(nrm, L) * rim;
+                            float shade = 0.6f + 0.36f * lit + 0.24f * p.y - 0.12f * p.x;
+                            // Etched hatching where the form turns away from the light.
+                            float dark = Mathf.Clamp01((0.62f - shade) * 3f);
+                            float line = Mathf.Clamp01(1 - Mathf.Abs(Mathf.Repeat((p.x - p.y) * 30f, 1) - 0.5f) * 5f);
+                            shade *= 1 - 0.3f * dark * line;
+                            float inner = Mathf.Clamp01(-d / 0.035f);
+                            shade *= Mathf.Lerp(0.6f, 1f, inner);
+                            Color baseC = Mute(l.C, l.Glow ? 0.72f : 0.6f, l.Glow ? 0.92f : 0.88f);
+                            float moon = Mathf.Pow(Mathf.Max(0, lit), 4) * 0.32f;           // cold rim light
+                            float spec = l.Gloss * Mathf.Pow(Mathf.Max(0, lit), 14) * 0.45f;  // tight, dim glint
+                            if (l.Glow) shade = Mathf.Lerp(shade, 1.05f, 0.55f);              // magic keeps its own light
+                            c = new Color(Mathf.Clamp01(baseC.r * shade + moon * 0.62f + spec + grain),
+                                          Mathf.Clamp01(baseC.g * shade + moon * 0.68f + spec + grain),
+                                          Mathf.Clamp01(baseC.b * shade + moon * 0.9f + spec + grain), l.C.a);
                         }
                         Over(ref r, ref g, ref b, ref a, c, cov * c.a);
                     }
@@ -93,6 +104,19 @@ namespace Tapik.UI
             s = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
             cache[key] = s;
             return s;
+        }
+
+        /// <summary>Desaturates toward grey (sat 0..1) and scales brightness, for the muted dark palette.</summary>
+        static Color Mute(Color c, float sat, float value)
+        {
+            float lum = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+            return new Color((lum + (c.r - lum) * sat) * value, (lum + (c.g - lum) * sat) * value, (lum + (c.b - lum) * sat) * value, c.a);
+        }
+
+        static float Hash(Vector2 p)
+        {
+            float h = Mathf.Sin(p.x * 12.9898f + p.y * 78.233f) * 43758.5453f;
+            return h - Mathf.Floor(h);
         }
 
         /// <summary>Straight-alpha "over" compositing into r, g, b, a.</summary>
@@ -280,7 +304,7 @@ namespace Tapik.UI
                         Func<Vector2, float> gem = p => Min(Tri(p, V(-0.48f, 0.12f), V(0.48f, 0.12f), V(0, -0.72f)), Max(Box(p, 0, 0.27f, 0.48f, 0.15f), Tri(p, V(-0.75f, 0.12f), V(0.75f, 0.12f), V(0, 1.1f))));
                         return Paint("relic_" + id,
                             Lay(p => Min(EllR(p, -0.55f, -0.1f, 0.35f, 0.14f, 35), EllR(p, 0.55f, -0.1f, 0.35f, 0.14f, -35), EllR(p, -0.42f, -0.48f, 0.3f, 0.12f, 10), EllR(p, 0.42f, -0.48f, 0.3f, 0.12f, -10)), Rgb(0.25f, 0.55f, 0.22f), 0.4f),
-                            Glow(gem, Rgb(0.25f, 0.95f, 0.5f)),
+                            Lay(gem, Rgb(0.2f, 0.6f, 0.42f), 0.9f),
                             Ink(p => Max(gem(p) + 0.02f, Min(Seg(p, -0.48f, 0.12f, 0.48f, 0.12f, 0.015f), Seg(p, -0.2f, 0.42f, -0.15f, 0.12f, 0.015f), Seg(p, 0.2f, 0.42f, 0.15f, 0.12f, 0.015f), Seg(p, -0.15f, 0.12f, 0, -0.72f, 0.015f), Seg(p, 0.15f, 0.12f, 0, -0.72f, 0.015f))), Rgb(0.05f, 0.4f, 0.2f, 0.7f)));
                     }
                 case "korona_ng_diwata":
@@ -338,7 +362,7 @@ namespace Tapik.UI
                         float heart = SMin(Circle(q, 0.26f, 0.12f, 0.32f), Tri(q, V(0, -0.65f), V(0.56f, 0.05f), V(0, 0.15f)), 0.06f);
                         return SMin(heart, Box(p, 0, 0.42f, 0.1f, 0.2f, 0.03f), 0.05f);
                     };
-                    liquid = Rgb(1f, 0.3f, 0.6f); level = 0.15f;
+                    liquid = Rgb(0.62f, 0.12f, 0.22f); level = 0.15f;
                     break;
                 default:
                     glass = p => SMin(Circle(p, 0, -0.28f, 0.55f), Box(p, 0, 0.38f, 0.15f, 0.25f, 0.03f), 0.08f);

@@ -395,110 +395,6 @@ namespace Tapik.UI
             return n.Label;
         }
 
-        void BuildMap(RectTransform body)
-        {
-            // ---- Left: act title, legend, buffs ----
-            var side = VCol(body, 8, TextAnchor.UpperLeft, 6);
-            Anchor((RectTransform)side.transform, 0, 0, 0.17f, 1);
-            Size(Title(side.transform, ActName(run.Act), 34), 300, 56);
-            Size(Label(side.transform, "Choose a glowing path.", 20, TextDim, TextAnchor.MiddleLeft), 300, 34);
-            foreach (NodeType t in Enum.GetValues(typeof(NodeType)))
-            {
-                var r = HRow(side.transform, 10, TextAnchor.MiddleLeft);
-                Size(r, 300, 40);
-                var holder = MakeRect("I", r.transform); Size(holder, 36, 36);
-                var ns = NodeIcon(t);
-                if (ns != null) Icon(holder, ns, NodeColor(t), 32);
-                else Label(holder, "<b>?</b>", 30, NodeColor(t));
-                Size(Label(r.transform, new MapNode { Type = t }.Label, 20, TextMain, TextAnchor.MiddleLeft), 230, 36);
-            }
-            if (run.Buff != null)
-            {
-                var bd = CharacterDB.Get(run.Buff);
-                var chip = Stat(side.transform, Icons.ArrowUp, Good, bd.BuffName, "<b>" + bd.BuffName + "</b> (Sanctuary blessing)\n" + bd.BuffText, 290, 20);
-            }
-            if (run.Debuff != null)
-            {
-                var db = CharacterDB.Get(run.Debuff);
-                Stat(side.transform, Icons.ArrowDown, Danger, db.DebuffName + " · " + run.DebuffCombats, "<b>" + db.DebuffName + "</b> (" + run.DebuffCombats + " more combats)\n" + db.DebuffText, 290, 20);
-            }
-
-            // ---- Scrollable map ----
-            RectTransform content;
-            var sr = Scroll(body, out content);
-            Anchor((RectTransform)sr.transform, 0.18f, 0, 1, 1);
-            const float W = 1240, rowH = 120, node = 70;
-            float H = 17 * rowH + 120;
-            content.anchorMin = content.anchorMax = new Vector2(0.5f, 1);
-            content.sizeDelta = new Vector2(W, H);
-
-            Func<MapNode, Vector2> pos = n => n.Type == NodeType.Boss ? new Vector2(W / 2, 60 + 16 * rowH) : new Vector2(60 + n.X * (W - 120), 60 + (n.Floor - 1) * rowH);
-            var available = run.AvailableNodes();
-            var all = run.Map.Rows.SelectMany(r => r).ToList();
-
-            for (int f = 1; f <= 15; f++)
-            {
-                var fl = Label(content, f.ToString(), 18, new Color(1, 1, 1, 0.18f));
-                PlaceAt(fl.rectTransform, new Vector2(14, 60 + (f - 1) * rowH), 40, 30);
-            }
-
-            // Dotted paths
-            foreach (var n in all)
-                foreach (var m in n.Next)
-                {
-                    bool walked = n.Visited && m.Visited;
-                    bool open = run.Current == n && available.Contains(m);
-                    Dots(content, pos(n), pos(m), node * 0.6f, m.Type == NodeType.Boss ? 80 : node * 0.6f,
-                        walked ? Gold : open ? new Color(1f, 0.9f, 0.6f, 0.8f) : new Color(1, 1, 1, 0.16f), walked || open ? 9 : 6);
-                }
-            all.Add(run.Map.Boss);
-
-            foreach (var n in all)
-            {
-                var nd = n;
-                bool can = available.Contains(n) && run.Choice == null;
-                bool isCurrent = run.Current == n;
-                bool boss = n.Type == NodeType.Boss;
-                float size = boss ? 150 : node;
-                Color col = NodeColor(n.Type);
-                Color tint = can || isCurrent ? col : n.Visited ? col * 0.45f : col * 0.7f;
-                tint.a = 1;
-
-                if (can)
-                {
-                    var g = Box(content, new Color(1f, 0.85f, 0.45f, 0.5f), "Glow"); g.sprite = Tex.Glow; g.raycastTarget = false;
-                    PlaceAt(g.rectTransform, pos(n), size * 2f, size * 2f);
-                    AddPulse(g, 0.18f, 0.5f, 3.2f);
-                }
-                var b = Btn(content, null, new Color(0.07f, 0.05f, 0.09f, 1), can ? Do(() => run.EnterNode(nd)) : null);
-                var bi = b.GetComponent<Image>(); bi.sprite = Tex.Disc; bi.type = Image.Type.Simple;
-                PlaceAt((RectTransform)b.transform, pos(n), size, size);
-                Icon(b.transform, Icons.Ring, can ? Gold : isCurrent ? Gold : tint * 0.8f, size);
-                var ns = NodeIcon(n.Type);
-                if (ns != null) Icon(b.transform, ns, tint, size * 0.56f);
-                else Label(b.transform, "<b>?</b>", (int)(size * 0.55f), tint);
-                if (n.Visited && !isCurrent) Icon(b.transform, Tex.Disc, new Color(0, 0, 0, 0.35f), size * 0.9f);
-                if (isCurrent)
-                {
-                    var marker = Icon(content, Icons.ArrowDown, Gold, 30);
-                    PlaceAt(marker.rectTransform, pos(n) + new Vector2(0, size * 0.5f + 24), 30, 30);
-                    AddDrift(marker.rectTransform, null, new Vector2(0, 6), 2.5f, 0, 0);
-                }
-                if (boss)
-                {
-                    var bn = Label(content, "<b>" + EnemyDB.Get(EnemyDB.Bosses[run.Act]).Name + "</b>", 28, col);
-                    PlaceAt(bn.rectTransform, pos(n) + new Vector2(0, -size * 0.5f - 24), 500, 40);
-                }
-                Tip(b, NodeTip(n) + (can ? "\n<color=#f2c75a>Click to travel here.</color>" : ""));
-            }
-
-            Canvas.ForceUpdateCanvases();
-            float curY = run.Current == null ? 0 : (run.Current.Floor - 1) * rowH;
-            float viewH = ((RectTransform)sr.viewport).rect.height;
-            sr.verticalNormalizedPosition = H <= viewH ? 0 : Mathf.Clamp01((curY - 200) / (H - viewH));
-        }
-
-        /// <summary>Dots from a to b, skipping the first <paramref name="padA"/> and last <paramref name="padB"/> units.</summary>
         static void Dots(Transform parent, Vector2 a, Vector2 b, float padA, float padB, Color c, float size)
         {
             Vector2 d = b - a; float len = d.magnitude;
@@ -655,27 +551,32 @@ namespace Tapik.UI
             }
         }
 
+        /// <summary>HP bar with Kalasag badge. It reads the combatant every frame (LiveHp), so damage shows the
+        /// moment it lands during an animation, with a pale trail that drains after the hit.</summary>
         void HpBar(Transform parent, Combatant who, float width)
         {
             var holder = MakeRect("HpBar", parent); Size(holder, width + 40, 34);
-            var bg = RBox(holder, new Color(0.2f, 0.05f, 0.06f, 0.95f), "Bg", 4f); bg.raycastTarget = false;
+            var bg = RBox(holder, new Color(0.16f, 0.04f, 0.05f, 0.95f), "Bg", 4f); bg.raycastTarget = false;
             Place(bg.rectTransform, 0.5f, 0.5f, width, 26, 14, 0);
+            Frame(bg.transform, new Color(0, 0, 0, 0.7f), 1);
+            var trail = RBox(bg.transform, new Color(1f, 0.85f, 0.7f, 0.85f), "Trail", 4f); trail.raycastTarget = false;
             var fill = RBox(bg.transform, new Color(0.82f, 0.18f, 0.2f), "Fill", 4f); fill.raycastTarget = false;
-            Anchor(fill.rectTransform, 0, 0, Mathf.Clamp01(who.MaxHp <= 0 ? 0 : (float)who.Hp / who.MaxHp), 1);
-            if (who.Block > 0) { fill.color = new Color(0.35f, 0.55f, 0.9f); }
-            var t = Label(bg.transform, "<b>" + who.Hp + "/" + who.MaxHp + "</b>", 19, Color.white);
+            var shine = Box(fill.transform, new Color(1, 1, 1, 0.12f), "Shine"); shine.raycastTarget = false;
+            Anchor(shine.rectTransform, 0, 0.55f, 1, 0.92f);
+            var t = Label(bg.transform, "", 19, Color.white);
             Stretch(t.rectTransform);
             t.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-            if (who.Block > 0)
-            {
-                var sh = Icon(holder, Icons.Shield, BlockCol, 46);
-                sh.rectTransform.anchorMin = sh.rectTransform.anchorMax = new Vector2(0, 0.5f); sh.rectTransform.anchoredPosition = new Vector2(20, 0);
-                var bt = Label(sh.transform, "<b>" + who.Block + "</b>", 20, new Color(0.05f, 0.1f, 0.25f));
-                Stretch(bt.rectTransform, 0, 4, 0, 0);
-                Tip(sh, "<b>Kalasag " + who.Block + "</b>\nBlocks that much damage.");
-            }
-        }
 
+            var sh = Icon(holder, Icons.Shield, BlockCol, 46);
+            sh.rectTransform.anchorMin = sh.rectTransform.anchorMax = new Vector2(0, 0.5f); sh.rectTransform.anchoredPosition = new Vector2(20, 0);
+            var bt = Label(sh.transform, "", 20, new Color(0.05f, 0.1f, 0.25f));
+            Stretch(bt.rectTransform, 0, 4, 0, 0);
+            Tip(sh, "<b>Kalasag</b>\nBlocks that much damage.");
+
+            var live = holder.gameObject.AddComponent<LiveHp>();
+            live.Who = who; live.Fill = fill; live.Trail = trail; live.Text = t; live.Shield = sh.gameObject; live.ShieldText = bt;
+            live.Snap();
+        }
         void StatusChips(Transform parent, Combatant who, float width)
         {
             var row = HRow(parent, 5, TextAnchor.MiddleCenter);

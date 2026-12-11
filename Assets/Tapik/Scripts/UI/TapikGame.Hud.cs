@@ -66,6 +66,12 @@ namespace Tapik.UI
             var frt = fillBg.rectTransform; frt.anchorMin = new Vector2(0.36f, 0.14f); frt.anchorMax = new Vector2(0.9f, 0.14f); frt.offsetMin = new Vector2(0, -2); frt.offsetMax = new Vector2(0, 2);
             var fill = Box(fillBg.transform, Danger, "Fill"); fill.raycastTarget = false;
             Anchor(fill.rectTransform, 0, 0, Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
+            var hpText = hp.GetComponentInChildren<Text>(); var fillRt = fill.rectTransform;
+            hp.gameObject.AddComponent<LiveTick>().Tick = () =>
+            {
+                hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
+                fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
+            };
             Stat(row.transform, null, Gold, run.Barya.ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant).", 132);
             Divider(row.transform);
 
