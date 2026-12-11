@@ -64,6 +64,23 @@ namespace Tapik.UI
             return img;
         }
 
+        /// <summary>A rounded (9-sliced) panel. A larger <paramref name="corner"/> gives smaller corners.</summary>
+        public static Image RBox(Transform parent, Color c, string name = "Panel", float corner = 1.6f)
+        {
+            var img = Box(parent, c, name);
+            img.sprite = Icons.Rounded; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = corner;
+            return img;
+        }
+
+        /// <summary>An icon sprite of the given size, centred on its anchor (default: parent centre).</summary>
+        public static Image Icon(Transform parent, Sprite sprite, Color c, float size)
+        {
+            var img = Box(parent, c, "Icon");
+            img.sprite = sprite; img.raycastTarget = false; img.preserveAspect = true;
+            img.rectTransform.sizeDelta = new Vector2(size, size);
+            return img;
+        }
+
         public static Text Label(Transform parent, string s, int size, Color c, TextAnchor align = TextAnchor.MiddleCenter, bool bestFit = false)
         {
             var rt = MakeRect("Text", parent);
@@ -79,7 +96,7 @@ namespace Tapik.UI
 
         public static Button Btn(Transform parent, string label, Color bg, Action onClick, int size = 28, bool interactable = true)
         {
-            var img = Box(parent, interactable ? bg : Disabled, "Button");
+            var img = RBox(parent, interactable ? bg : Disabled, "Button");
             var b = img.gameObject.AddComponent<Button>();
             b.targetGraphic = img;
             b.interactable = interactable;
