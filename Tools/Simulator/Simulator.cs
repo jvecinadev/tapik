@@ -1,0 +1,124 @@
+// Plays thousands of runs with a simple bot to catch crashes and check balance. Not part of the Unity project.
+// Build: mcs -out:sim.exe Tools/Simulator/Simulator.cs Assets/Tapik/Scripts/Core/*.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Tapik.Core;
+
+static class Sim
+{
+    static Rng bot;
+
+    static int Main(string[] args)
+    {
+        int runs = args.Length > 0 ? int.Parse(args[0]) : 600;
+        bot = new Rng(12345);
+        var wins = new Dictionary<string, int>(); var acts = new Dictionary<string, List<int>>();
+        var deaths = new Dictionary<string, int>();
+        int crashes = 0;
+        for (int i = 0; i < runs; i++)
+        {
+            var ch = CharacterDB.All[i % CharacterDB.All.Count];
+            var run = new Run();
+            try
+            {
+                run.Start(ch, i % 6 == 5 ? 5 : 0, 1000 + i);
+                int steps = 0;
+                while (run.Screen != Screen.GameOver && run.Screen != Screen.Victory)
+                {
+                    if (++steps > 20000) throw new Exception("Run stuck on " + run.Screen);
+                    Step(run);
+                }
+                if (!wins.ContainsKey(ch.Id)) { wins[ch.Id] = 0; acts[ch.Id] = new List<int>(); }
+                if (run.Screen == Screen.Victory) wins[ch.Id]++;
+                acts[ch.Id].Add(run.Act);
+                if (run.Screen == Screen.GameOver && run.Combat != null)
+                {
+                    string killer = string.Join("+", run.Combat.Enemies.Where(e => !e.Dead).Select(e => e.Name).ToArray());
+                    deaths[killer] = (deaths.ContainsKey(killer) ? deaths[killer] : 0) + 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                crashes++;
+                if (crashes <= 5) Console.WriteLine("CRASH (" + ch.Id + ", seed " + (1000 + i) + ", screen " + run.Screen + "): " + ex);
+            }
+        }
+        Console.WriteLine("Runs: " + runs + "  crashes: " + crashes);
+        foreach (var k in wins.Keys)
+            Console.WriteLine(string.Format("{0,-12} wins {1,3}  avg act reached {2:0.00}", k, wins[k], acts[k].Average()));
+        Console.WriteLine("Top killers: " + string.Join(", ", deaths.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + "=" + kv.Value).ToArray()));
+        return crashes == 0 ? 0 : 1;
+    }
+
+    static List<CardInstance> PickChoice(ChoiceRequest c)
+    {
+        int n = c.Max == 0 ? 0 : bot.Range(c.Min, c.Max);
+        var opts = new List<CardInstance>(c.Options);
+        bot.Shuffle(opts);
+        return opts.Take(n).ToList();
+    }
+
+    static void Step(Run run)
+    {
+        if (run.Choice != null) { run.ResolveDeckChoice(PickChoice(run.Choice)); return; }
+        switch (run.Screen)
+        {
+            case Screen.Boon: run.ChooseBoon(bot.Pick(run.Boons)); break;
+            case Screen.Map:
+                {
+                    var nodes = run.AvailableNodes();
+                    if (run.Current != null && run.Current.Type == NodeType.Boss) throw new Exception("On map after boss");
+                    run.EnterNode(bot.Pick(nodes));
+                    break;
+                }
+            case Screen.Combat:
+                {
+                    var c = run.Combat;
+                    if (c.Pending != null) { run.ResolveCombatChoice(PickChoice(c.Pending)); return; }
+                    if (c.Turn > 300) throw new Exception("Combat too long");
+                    for (int s = 0; s < 3; s++)
+                        if (run.Potions[s] != null && run.Player.Hp < run.Player.MaxHp / 3) { run.UsePotion(s, c.Alive.FirstOrDefault()); return; }
+                    string why;
+                    var playable = c.Hand.Where(h => c.CanPlay(h, out why)).ToList();
+                    if (playable.Count == 0) { run.EndTurn(); return; }
+                    // prefer attacks when no enemy attacks; else defense first
+                    bool threat = c.AnyEnemyIntendsAttack() && run.Player.Block < c.Alive.Sum(e => e.Intent != null && e.Intent.IsAttack ? c.PreviewEnemyHit(e) * e.Intent.Hits : 0);
+                    var pick = playable.OrderBy(h => threat ? (h.Def.Type == CardType.Defense ? 0 : 1) : (h.Def.Type == CardType.Attack ? 0 : 1)).First();
+                    var target = c.Alive.OrderBy(e => e.Hp).First();
+                    run.PlayCard(pick, target);
+                    break;
+                }
+            case Screen.Rewards:
+                foreach (var r in run.Rewards.ToList())
+                {
+                    if (r.Claimed) continue;
+                    if (r.Kind == RewardKind.BossRelic) run.ChooseBossRelic(r, bot.Pick(r.RelicChoices));
+                    else if (r.Kind == RewardKind.Potion && !run.CanTakePotion) continue;
+                    else run.ClaimReward(r);
+                    if (run.Choice != null) return;
+                }
+                run.LeaveRewards();
+                break;
+            case Screen.Rest:
+                if (run.Player.Hp < run.Player.MaxHp * 0.6 || !run.Deck.Any(d => d.CanUpgrade)) run.RestHeal(); else run.RestUpgrade();
+                break;
+            case Screen.Merchant:
+                {
+                    var affordable = run.Shop.Where(s => !s.Sold && s.Price <= run.Barya && (s.Kind != ShopKind.Potion || run.CanTakePotion)).ToList();
+                    if (affordable.Count > 0 && bot.Chance(0.7)) run.Buy(bot.Pick(affordable));
+                    else if (!run.ShopRemovalUsed && run.Barya >= run.RemovalPrice && bot.Chance(0.5)) run.BuyRemoval();
+                    else run.ReturnToMap();
+                    break;
+                }
+            case Screen.Treasure: run.OpenChest(); run.ReturnToMap(); break;
+            case Screen.Sanctuary:
+                if (run.CurrentIsHomeSanctuary || bot.Chance(0.3)) run.SanctuaryAccept(); else run.ReturnToMap();
+                break;
+            case Screen.Event:
+                if (run.Event.Resolved) { run.ReturnToMap(); break; }
+                run.ChooseEventOption(bot.Pick(run.Event.Options.Where(o => o.Enabled).ToList()));
+                break;
+        }
+    }
+}
