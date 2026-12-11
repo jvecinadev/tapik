@@ -197,15 +197,28 @@ namespace Tapik.UI
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
-            PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit);
+            PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }
 
-        static void PauseButton(Transform parent, Sprite icon, string title, Action onClick)
+        /// <summary>A pause-menu row: an icon medallion on the left, the label beside it, a soft hover highlight.</summary>
+        static void PauseButton(Transform parent, Sprite icon, string title, Action onClick, bool danger = false)
         {
-            var b = MenuButton(parent, title, onClick);
-            Size(b, 480, 72);
-            var ic = Icon(b.transform, icon, Gold, 30).rectTransform;
-            ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f); ic.anchoredPosition = new Vector2(70, 0);
+            var b = Btn(parent, null, danger ? new Color(0.24f, 0.08f, 0.09f, 0.95f) : new Color(0.15f, 0.1f, 0.18f, 0.95f), onClick);
+            var cb = b.colors;
+            cb.normalColor = new Color(0.78f, 0.76f, 0.8f, 1f); cb.highlightedColor = Color.white; cb.selectedColor = cb.normalColor; cb.pressedColor = new Color(0.65f, 0.6f, 0.6f, 1f); cb.fadeDuration = 0.1f;
+            b.colors = cb;
+            Size(b, 480, 74);
+            Frame(b.transform, danger ? new Color(0.9f, 0.4f, 0.35f, 0.55f) : GoldDim, 1.5f);
+
+            var med = Box(b.transform, new Color(0.06f, 0.04f, 0.08f, 1f), "Medallion"); med.sprite = Tex.Disc; med.raycastTarget = false;
+            var mrt = med.rectTransform; mrt.anchorMin = mrt.anchorMax = new Vector2(0, 0.5f); mrt.sizeDelta = new Vector2(54, 54); mrt.anchoredPosition = new Vector2(44, 0);
+            var glow = Box(med.transform, new Color(1f, 0.75f, 0.35f, 0.18f), "Glow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
+            Stretch(glow.rectTransform, -14, -14, -14, -14);
+            Icon(med.transform, Icons.Ring, danger ? new Color(0.95f, 0.45f, 0.4f) : Gold, 54);
+            Icon(med.transform, icon, danger ? new Color(1f, 0.6f, 0.55f) : Gold, 24);
+
+            var t = Label(b.transform, "<b>" + title + "</b>", 28, TextMain, TextAnchor.MiddleLeft);
+            Stretch(t.rectTransform, 92, 0, 20, 0);
         }
 
         void TogglePause()

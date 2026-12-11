@@ -146,11 +146,22 @@ namespace Tapik.UI
         /// <summary>A gold Barya coin.</summary>
         static RectTransform Coin(Transform parent, float size)
         {
-            var c = Box(parent, Gold, "Coin"); c.sprite = Tex.Disc; c.raycastTarget = false;
-            c.rectTransform.sizeDelta = new Vector2(size, size);
-            var ring = Icon(c.transform, Icons.Ring, new Color(0.62f, 0.42f, 0.1f), size * 0.8f);
-            var gem = Icon(c.transform, Icons.Gem, new Color(0.62f, 0.42f, 0.1f), size * 0.42f);
-            return c.rectTransform;
+            return Icon(parent, Icons.Thing("coin"), Color.white, size).rectTransform;
+        }
+
+        /// <summary>Three card backs fanned out, for "pick a card" rewards.</summary>
+        static RectTransform MiniCardFan(Transform parent, float size)
+        {
+            var holder = MakeRect("Cards", parent); holder.sizeDelta = new Vector2(size, size);
+            var back = Art("back_0");
+            for (int i = -1; i <= 1; i++)
+            {
+                var img = CardBackImage(holder, back, 1); var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.1f);
+                rt.sizeDelta = new Vector2(size * 0.48f, size * 0.67f); rt.anchoredPosition = new Vector2(i * size * 0.16f, -size * 0.3f);
+                rt.localEulerAngles = new Vector3(0, 0, -i * 14);
+            }
+            return holder;
         }
 
         /// <summary>A compact icon + value chip (HP, Barya...). Hover shows <paramref name="tip"/>.</summary>
@@ -326,7 +337,7 @@ namespace Tapik.UI
             foreach (var b in run.Boons)
             {
                 var bb = b;
-                Tile(row.transform, Icons.Gem, Gold, b.Name, b.Text, new Color(0.16f, 0.11f, 0.2f, 0.95f), Do(() => run.ChooseBoon(bb)), 440, 420);
+                Tile(row.transform, Icons.ThingOr(b.Id, Icons.Gem), Color.white, b.Name, b.Text, new Color(0.16f, 0.11f, 0.2f, 0.95f), Do(() => run.ChooseBoon(bb)), 440, 420);
             }
         }
 
@@ -807,11 +818,11 @@ namespace Tapik.UI
             string tip = null;
             switch (r.Kind)
             {
-                case RewardKind.Barya: ic = Coin(b.transform, 50); break;
+                case RewardKind.Barya: ic = Icon(b.transform, Icons.Thing("barya"), Color.white, 66).rectTransform; break;
                 case RewardKind.Potion: ic = Icon(b.transform, PotionSprite(r.Potion), Color.white, 66).rectTransform; tip = "<b>" + r.Potion.Name + "</b>\n" + r.Potion.Text; break;
                 case RewardKind.Relic: ic = Icon(b.transform, RelicSprite(r.Relic), Color.white, 66).rectTransform; tip = "<b>" + r.Relic.Name + "</b>\n" + r.Relic.Text; break;
-                case RewardKind.Cards: ic = Icon(b.transform, Icons.Cards, new Color(0.95f, 0.88f, 0.75f), 52).rectTransform; tip = "Pick one of " + (r.Cards != null ? r.Cards.Count : 3) + " cards, or skip."; break;
-                default: ic = Icon(b.transform, Icons.Gem, RelicColor(r.Relic ?? new RelicDef { Rarity = RelicRarity.Boss }), 52).rectTransform; break;
+                case RewardKind.Cards: ic = MiniCardFan(b.transform, 66); tip = "Pick one of " + (r.Cards != null ? r.Cards.Count : 3) + " cards, or skip."; break;
+                default: ic = Icon(b.transform, r.Relic != null ? RelicSprite(r.Relic) : Icons.Thing("chest"), Color.white, 66).rectTransform; break;
             }
             ic.anchorMin = ic.anchorMax = new Vector2(0, 0.5f); ic.anchoredPosition = new Vector2(48, 0);
             string label = r.Kind == RewardKind.Potion ? r.Potion.Name : r.Kind == RewardKind.Relic ? r.Relic.Name : r.Label;
@@ -831,10 +842,10 @@ namespace Tapik.UI
             var row = HRow(body, 50, TextAnchor.MiddleCenter);
             Anchor((RectTransform)row.transform, 0, 0.12f, 1, 0.76f);
             var p = run.Player;
-            Tile(row.transform, Icons.Campfire, new Color(1f, 0.6f, 0.25f), "Pahinga", "Rest by the fire.\nHeal " + run.RestHealAmount + " HP  (" + p.Hp + " → " + Math.Min(p.MaxHp, p.Hp + run.RestHealAmount) + ")",
+            Tile(row.transform, Icons.Thing("campfire"), Color.white, "Pahinga", "Rest by the fire.\nHeal " + run.RestHealAmount + " HP  (" + p.Hp + " → " + Math.Min(p.MaxHp, p.Hp + run.RestHealAmount) + ")",
                 new Color(0.22f, 0.12f, 0.1f, 0.95f), Do(() => run.RestHeal()), 440, 440);
             bool canUp = run.Deck.Any(k => k.CanUpgrade);
-            Tile(row.transform, Icons.ArrowUp, new Color(0.5f, 1f, 0.6f), "Pagpapala", canUp ? "Bless a card.\nUpgrade 1 card in your deck." : "No card can be upgraded.",
+            Tile(row.transform, Icons.Thing("pagpapala"), Color.white, "Pagpapala", canUp ? "Bless a card.\nUpgrade 1 card in your deck." : "No card can be upgraded.",
                 new Color(0.1f, 0.2f, 0.14f, 0.95f), Do(() => run.RestUpgrade()), 440, 440, canUp);
         }
 
@@ -845,7 +856,7 @@ namespace Tapik.UI
             var head = HRow(body, 16, TextAnchor.MiddleCenter);
             Anchor((RectTransform)head.transform, 0, 0.88f, 1, 1);
             var hold = MakeRect("I", head.transform); Size(hold, 70, 70);
-            Icon(hold, Icons.Bag, Gold, 64);
+            Icon(hold, Icons.Thing("bayong"), Color.white, 72);
             Size(Title(head.transform, "Ermitanyo", 50), 340, 80);
             Size(Label(head.transform, "The old hermit trades his gifts for Barya.", 22, TextDim, TextAnchor.MiddleLeft), 480, 60);
 
@@ -878,7 +889,7 @@ namespace Tapik.UI
             // Card removal
             var rc = VCol(row2.transform, 6);
             bool canRemove = !run.ShopRemovalUsed && run.Barya >= run.RemovalPrice;
-            var rem = Tile(rc.transform, Icons.Cross, Danger, "Remove", null, new Color(0.22f, 0.09f, 0.1f, 0.95f), Do(() => run.BuyRemoval()), 190, 190, canRemove);
+            var rem = Tile(rc.transform, Icons.Thing("remove"), Color.white, "Remove", null, new Color(0.22f, 0.09f, 0.1f, 0.95f), Do(() => run.BuyRemoval()), 190, 190, canRemove);
             Tip(rem, "<b>Card removal</b>\nRemove 1 card from your deck." + (run.ShopRemovalUsed ? "\n<color=#8f8a86>Already used here.</color>" : ""));
             if (run.ShopRemovalUsed) Size(Label(rc.transform, "Used", 22, TextDim), 190, 40);
             else PriceTag(rc.transform, run.RemovalPrice, run.Barya >= run.RemovalPrice);
@@ -907,7 +918,7 @@ namespace Tapik.UI
             {
                 var sub = Label(body, "A chest waits in the clearing.", 26, TextDim);
                 Anchor(sub.rectTransform, 0, 0.78f, 1, 0.84f);
-                var b = Tile(body, Icons.Chest, Gold, "Open", null, new Color(0.2f, 0.14f, 0.08f, 0.95f), Do(() => run.OpenChest()), 380, 380);
+                var b = Tile(body, Icons.Thing("chest"), Color.white, "Open", null, new Color(0.2f, 0.14f, 0.08f, 0.95f), Do(() => run.OpenChest()), 380, 380);
                 Place((RectTransform)b.transform, 0.5f, 0.42f, 380, 380);
                 b.GetComponent<Button>().gameObject.AddComponent<CardHover>().Scale = 1.05f;
             }
@@ -924,7 +935,7 @@ namespace Tapik.UI
                 }
                 else
                 {
-                    Coin(hold, 150);
+                    Icon(hold, Icons.Thing("barya"), Color.white, 200);
                     Size(Label(col.transform, "<b>+50 Barya</b>", 38, Gold), -1, 56);
                 }
                 GoButton(col.transform, "Continue", Do(() => run.ReturnToMap()));
@@ -945,12 +956,12 @@ namespace Tapik.UI
             var row = HRow(body, 50, TextAnchor.MiddleCenter);
             Anchor((RectTransform)row.transform, 0, 0.14f, 1, 0.76f);
             if (home)
-                Tile(row.transform, Icons.Shrine, Good, "Receive the blessing", owner.BuffName + ": " + owner.BuffText + "\n(until the Act ends)",
+                Tile(row.transform, Icons.Thing("dambana"), Color.white, "Receive the blessing", owner.BuffName + ": " + owner.BuffText + "\n(until the Act ends)",
                     new Color(0.1f, 0.2f, 0.14f, 0.95f), Do(() => run.SanctuaryAccept()), 520, 440);
             else
-                Tile(row.transform, Icons.Gem, new Color(1f, 0.45f, 0.4f), "Take the offering", "Gain a random relic.\nCurse for 3 combats: " + owner.DebuffName + ", " + owner.DebuffText,
+                Tile(row.transform, Icons.Thing("alay"), Color.white, "Take the offering", "Gain a random relic.\nCurse for 3 combats: " + owner.DebuffName + ", " + owner.DebuffText,
                     new Color(0.22f, 0.09f, 0.1f, 0.95f), Do(() => run.SanctuaryAccept()), 520, 440);
-            Tile(row.transform, Icons.ArrowDown, TextDim, "Leave", "Walk on.", new Color(0.14f, 0.12f, 0.17f, 0.95f), Do(() => run.ReturnToMap()), 300, 440);
+            Tile(row.transform, Icons.Thing("lakad"), Color.white, "Leave", "Walk on.", new Color(0.14f, 0.12f, 0.17f, 0.95f), Do(() => run.ReturnToMap()), 300, 440);
         }
 
         // ========================== Events ==========================
@@ -991,7 +1002,7 @@ namespace Tapik.UI
             var col = VCol(body, 22, TextAnchor.MiddleCenter);
             Stretch((RectTransform)col.transform);
             var hold = MakeRect("I", col.transform); Size(hold, 180, 180);
-            Icon(hold, won ? Icons.Shrine : Icons.Skull, won ? Gold : Danger, 160);
+            Icon(hold, Icons.Thing(won ? "araw" : "skull"), Color.white, 190);
             var t = Label(col.transform, won ? "<b>The Gate Opens</b>" : "<b>Nilamon ng Dilim</b>", 72, won ? Gold : Danger);
             Glowing(t, new Color(0, 0, 0, 0.9f));
             Size(t, -1, 100);
@@ -1002,10 +1013,10 @@ namespace Tapik.UI
             var stats = HRow(col.transform, 14);
             Stat(stats.transform, Icons.Swords, NodeColor(NodeType.Combat), run.FloorsCleared.ToString(), "Floors climbed", 130);
             Stat(stats.transform, Icons.HornedSkull, NodeColor(NodeType.Elite), run.ElitesDefeated.ToString(), "Elites defeated", 130);
-            Stat(stats.transform, Icons.Skull, NodeColor(NodeType.Boss), run.BossesDefeated.ToString(), "Bosses defeated", 130);
+            Stat(stats.transform, Icons.Thing("skull"), Color.white, run.BossesDefeated.ToString(), "Bosses defeated", 130);
             Stat(stats.transform, Icons.Cards, TextMain, run.Deck.Count.ToString(), "Deck size", 130);
-            Stat(stats.transform, Icons.Gem, Gold, run.Relics.Count.ToString(), "Relics", 130);
-            Stat(stats.transform, Icons.Campfire, new Color(0.7f, 0.85f, 1f), run.Kaluluwa.ToString(), "<b>Kaluluwa earned</b>\nSouls from this run (meta progression is a GDD suggestion; not saved yet).", 140);
+            Stat(stats.transform, Icons.Relic("agimat"), Color.white, run.Relics.Count.ToString(), "Relics", 130);
+            Stat(stats.transform, Icons.Thing("kaluluwa"), Color.white, run.Kaluluwa.ToString(), "<b>Kaluluwa earned</b>\nSouls from this run (meta progression is a GDD suggestion; not saved yet).", 140);
 
             var endRow = HRow(col.transform, 24);
             GoButton(endRow.transform, "New Run", Do(() => { run = null; page = Page.CharacterSelect; selectedCard = null; selectedPotion = -1; pileView = null; }), 320, 84);

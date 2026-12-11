@@ -109,8 +109,8 @@ namespace Tapik.UI
 
         public static Sprite Pause { get { return Get("pause", p => Min(Box(p, -0.3f, 0, 0.16f, 0.62f, 0.07f), Box(p, 0.3f, 0, 0.16f, 0.62f, 0.07f))); } }
         public static Sprite Play { get { return Get("play", p => Tri(p, V(-0.45f, -0.65f), V(-0.45f, 0.65f), V(0.7f, 0))); } }
-        public static Sprite Book { get { return Get("book", p => Min(Max(Box(p, -0.38f, 0, 0.36f, 0.62f, 0.05f), -Box(p, -0.38f, 0, 0.26f, 0.52f)), Max(Box(p, 0.38f, 0, 0.36f, 0.62f, 0.05f), -Box(p, 0.38f, 0, 0.26f, 0.52f)), Box(p, 0, 0, 0.04f, 0.66f), Box(p, -0.38f, 0.15f, 0.18f, 0.04f), Box(p, 0.38f, 0.15f, 0.18f, 0.04f), Box(p, -0.38f, -0.1f, 0.18f, 0.04f), Box(p, 0.38f, -0.1f, 0.18f, 0.04f))); } }
-        public static Sprite Door { get { return Get("door", p => Min(Max(Box(p, -0.15f, 0, 0.5f, 0.8f, 0.04f), -Box(p, -0.15f, 0, 0.38f, 0.68f)), Box(p, 0.42f, 0, 0.32f, 0.06f), Tri(p, V(0.6f, 0.22f), V(0.6f, -0.22f), V(0.9f, 0)))); } }
+        public static Sprite Book { get { return Get("book", p => Min(Max(Box(p, -0.42f, 0, 0.4f, 0.66f, 0.08f), -Box(p, -0.42f, 0, 0.24f, 0.5f)), Max(Box(p, 0.42f, 0, 0.4f, 0.66f, 0.08f), -Box(p, 0.42f, 0, 0.24f, 0.5f)), Box(p, -0.42f, 0.14f, 0.16f, 0.07f), Box(p, 0.42f, 0.14f, 0.16f, 0.07f), Box(p, -0.42f, -0.16f, 0.16f, 0.07f), Box(p, 0.42f, -0.16f, 0.16f, 0.07f))); } }
+        public static Sprite Door { get { return Get("door", p => Min(Max(Box(p, -0.22f, 0, 0.46f, 0.8f, 0.06f), -Box(p, -0.22f, 0, 0.28f, 0.62f)), Box(p, 0.3f, 0, 0.36f, 0.1f), Tri(p, V(0.5f, 0.32f), V(0.5f, -0.32f), V(0.92f, 0)))); } }
 
         // ========================== Relics ==========================
 

@@ -100,7 +100,9 @@ namespace Tapik.UI
             var frame = RBox(body.transform, trim, "ArtFrame", 4f); frame.raycastTarget = false;
             Anchor(frame.rectTransform, 0.06f, 0.445f, 0.94f, 0.862f);
             var window = Stretch(MakeRect("Window", frame.transform), 2.5f * s, 2.5f * s, 2.5f * s, 2.5f * s);
-            window.gameObject.AddComponent<RectMask2D>();
+            // A stencil mask (not RectMask2D, which only clips axis-aligned rects) so the art stays inside when the card is tilted.
+            var wmask = window.gameObject.AddComponent<Image>(); wmask.sprite = Icons.Rounded; wmask.type = Image.Type.Sliced; wmask.pixelsPerUnitMultiplier = 5f; wmask.raycastTarget = false;
+            window.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             Stretch(Box(window, deep, "WindowBg").rectTransform).GetComponent<Image>().raycastTarget = false;
             Illustration(window, d, col, s);
             var vig = Box(window, new Color(0, 0, 0, 0.55f), "Fade"); vig.sprite = Tex.Glow; vig.raycastTarget = false;
@@ -143,7 +145,7 @@ namespace Tapik.UI
             // Rarity gem on the bottom edge
             var rgl = Box(b.transform, new Color(trim.r, trim.g, trim.b, 0.5f), "RarityGlow"); rgl.sprite = Tex.Glow; rgl.raycastTarget = false;
             Place(rgl.rectTransform, 0.5f, 0, 46 * s, 30 * s, 0, 7 * s);
-            var rg = Icon(b.transform, Icons.Gem, trim, 20 * s);
+            var rg = Icon(b.transform, d.Type == CardType.Curse ? Icons.Skull : d.Type == CardType.Status ? Icons.Ring : Icons.Gem, trim, 20 * s);
             Place(rg.rectTransform, 0.5f, 0, 20 * s, 20 * s, 0, 7 * s);
 
             if (!playable)
@@ -215,6 +217,17 @@ namespace Tapik.UI
             Place(core.rectTransform, 0.5f, 0.5f, 150 * s, 150 * s);
             var ring = Icon(window, Icons.Ring, new Color(light.r, light.g, light.b, 0.35f), 104 * s);
             Place(ring.rectTransform, 0.5f, 0.5f, 104 * s, 104 * s);
+
+            // Curse and status cards have painted art (a grasping hand, a kulam doll, a dizzy spiral).
+            var painted = Icons.Thing("card_" + d.Id);
+            if (painted != null)
+            {
+                var ps = Icon(window, painted, new Color(0, 0, 0, 0.5f), 124 * s);
+                Place(ps.rectTransform, 0.5f, 0.5f, 124 * s, 124 * s, 5 * s, -6 * s);
+                var pi = Icon(window, painted, Color.white, 124 * s);
+                Place(pi.rectTransform, 0.5f, 0.5f, 124 * s, 124 * s);
+                return;
+            }
 
             Sprite icon = EmblemIcon(d);
             var shadow = Icon(window, icon, new Color(0, 0, 0, 0.55f), 78 * s);
