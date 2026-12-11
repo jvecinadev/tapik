@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 348bf7d3b9364f84dba5456d3c67fc87
+guid: 018b8983d223db94690aa9819d6db987
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4178046375966092550
-    second: 4_0
+      213: 8288426215254106694
+    second: 8_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: A10
+      name: D01
       rect:
         serializedVersion: 2
-        x: 59
-        y: 2330
-        width: 755
-        height: 1062
+        x: 77
+        y: 2339
+        width: 749
+        height: 1052
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,20 +130,42 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: af2de6115f89406c0800000000000000
-      internalID: -4178046375966092550
+      spriteID: 642a1439ab7660370800000000000000
+      internalID: 8288426215254106694
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: A11
+      name: D02
       rect:
         serializedVersion: 2
-        x: 867
-        y: 2339
+        x: 852
+        y: 2350
+        width: 760
+        height: 1051
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e5808222e951bbc49977f0f70326478f
+      internalID: 1353994717
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: D03
+      rect:
+        serializedVersion: 2
+        x: 1664
+        y: 2350
         width: 749
-        height: 1049
+        height: 1061
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -152,20 +174,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 09f953324e2314546ac33334fe4c8461
-      internalID: 1465941109
+      spriteID: 947b4020baef96645a755cd3f64cca08
+      internalID: -1669631832
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: A12
+      name: D04
       rect:
         serializedVersion: 2
-        x: 1658
-        y: 2336
-        width: 759
-        height: 1050
+        x: 56
+        y: 1247
+        width: 760
+        height: 1056
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -174,20 +196,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a3c3ca8655b77d44dba51e9192d4ed95
-      internalID: 409230247
+      spriteID: a69d5707ab3588842bb2829bfd8d8256
+      internalID: -793151203
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: A13
+      name: D05
       rect:
         serializedVersion: 2
-        x: 60
-        y: 1204
-        width: 751
-        height: 1050
+        x: 863
+        y: 1252
+        width: 739
+        height: 1046
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -196,20 +218,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a64d156729492e24b8dfcc96eb1e4a6e
-      internalID: -999105727
+      spriteID: 4c8082378166ae74d948deb335903a3f
+      internalID: -951425730
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: A14
+      name: D06
       rect:
         serializedVersion: 2
-        x: 871
-        y: 1189
+        x: 1649
+        y: 1247
         width: 764
-        height: 1065
+        height: 1056
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -218,86 +240,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 65f9d378be49eef40a1763631f007c85
-      internalID: -2035410004
+      spriteID: eb1f7f5416099df4cbde32f13903237a
+      internalID: -902538520
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: U11
+      name: D07
       rect:
         serializedVersion: 2
-        x: 1666
-        y: 1194
-        width: 763
-        height: 1055
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: a036c762fc0ef954fb800992d72fa87a
-      internalID: -622668125
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: U04
-      rect:
-        serializedVersion: 2
-        x: 64
-        y: 69
-        width: 748
-        height: 1054
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 250b234b25a22b1469e0a27da8f0f336
-      internalID: -1593539908
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: U03
-      rect:
-        serializedVersion: 2
-        x: 875
-        y: 66
-        width: 740
-        height: 1054
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: 0
-      bones: []
-      spriteID: 0671bebafaca61448a95da724a528588
-      internalID: -1669435637
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: U02
-      rect:
-        serializedVersion: 2
-        x: 1669
-        y: 75
+        x: 61
+        y: 138
         width: 750
-        height: 1045
+        height: 1057
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -306,8 +262,52 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: d6deb2cdf850a8c43a8e8721fb70e55c
-      internalID: -606800714
+      spriteID: d1c449b4ead1fd241ad5eddae371887d
+      internalID: -1231608836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: D08
+      rect:
+        serializedVersion: 2
+        x: 852
+        y: 154
+        width: 760
+        height: 1056
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ddf6ec525e2ce3459b80da9413fb80a
+      internalID: 1479714480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: D09
+      rect:
+        serializedVersion: 2
+        x: 1664
+        y: 149
+        width: 747
+        height: 1058
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 665dc8db5f22535419e89c1e13d92619
+      internalID: -1180335481
       vertices: []
       indices: 
       edges: []
@@ -316,7 +316,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: d05a2c6988c48b247854914e2e4a558a
+    spriteID: a531a9534f5875b499979290128b53f8
     internalID: 0
     vertices: []
     indices: 
@@ -328,15 +328,15 @@ TextureImporter:
       - key: SpriteEditor.SliceSettings
         value: '{"sliceOnImport":false,"gridCellCount":{"x":3.0,"y":3.0},"gridSpriteSize":{"x":826.0,"y":1169.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      A10: -4178046375966092550
-      A11: 1465941109
-      A12: 409230247
-      A13: -999105727
-      A14: -2035410004
-      U02: -606800714
-      U03: -1669435637
-      U04: -1593539908
-      U11: -622668125
+      D01: 8288426215254106694
+      D02: 1353994717
+      D03: -1669631832
+      D04: -793151203
+      D05: -951425730
+      D06: -902538520
+      D07: -1231608836
+      D08: 1479714480
+      D09: -1180335481
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
