@@ -64,7 +64,7 @@ namespace Tapik.Core
         public string Name { get { return Kind == ShopKind.Card ? Card.Name : Kind == ShopKind.Relic ? Relic.Name : Potion.Name; } }
     }
 
-    public class Run
+    public partial class Run
     {
         public Rng R;
         public int Seed, Darkness;
@@ -118,6 +118,7 @@ namespace Tapik.Core
             R.Shuffle(pool);
             Boons = pool.Take(3).ToList();
             Screen = Screen.Boon;
+            MakeCheckpoint("boon");
         }
 
         /// <summary>Pamana (legacy): permanent bonuses bought with Kaluluwa between runs. The UI stores them and
@@ -127,6 +128,7 @@ namespace Tapik.Core
             Barya += barya;
             Player.MaxHp += maxHp; Player.Hp += maxHp;
             if (potion) GainPotion(R.Pick(PotionDB.All));
+            if (Screen == Screen.Boon) MakeCheckpoint("boon");
         }
 
         public void ChooseBoon(BoonDef b)
@@ -143,6 +145,7 @@ namespace Tapik.Core
                     break;
             }
             Notice = "You eat the Itim na Kanin. " + b.Name + ": " + b.Text;
+            if (Choice == null) MakeCheckpoint(null);
         }
 
         // ======================= Map =======================
@@ -157,6 +160,7 @@ namespace Tapik.Core
         public void EnterNode(MapNode n)
         {
             if (!AvailableNodes().Contains(n) || Choice != null) return;
+            MakeCheckpoint("node:" + n.Floor + ":" + n.Index);   // quitting inside the node replays it from here
             Current = n; n.Visited = true; Notice = null;
             campShopUsed = false; inCampShop = false;
             if (n.Type != NodeType.Boss) FloorsCleared++;
@@ -182,6 +186,7 @@ namespace Tapik.Core
             if (Choice != null) return;
             if (inCampShop && Screen == Screen.Merchant) { inCampShop = false; Screen = Screen.Rest; return; }   // back to the fire
             Screen = Screen.Map; Event = null; Combat = null;
+            MakeCheckpoint(null);
         }
 
         // ======================= Combat =======================
@@ -311,10 +316,12 @@ namespace Tapik.Core
                 Current = null;
                 Screen = Screen.Map;
                 Notice = "Act " + Act + " begins. Your HP is restored.";
+                MakeCheckpoint(null);
             }
             else
             {
                 Notice = "You reach the Tarangkahan ng Pag-asa.";
+                MakeCheckpoint("final");
                 StartCombat(new List<EnemyDef> { EnemyDB.Get("hari_ng_manindot") }, CombatKind.Final);
             }
         }
@@ -327,6 +334,7 @@ namespace Tapik.Core
             if (picked.Count < c.Min || picked.Count > c.Max) return;
             Choice = null;
             if (c.OnDone != null) c.OnDone(picked);
+            if (Screen == Screen.Map && Choice == null) MakeCheckpoint(null);
         }
 
         // ======================= Rewards helpers =======================

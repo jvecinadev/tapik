@@ -93,28 +93,42 @@ namespace Tapik.UI
                 var sub = Label(hold, "B A L I K   N G   K A D I L I M A N", 30, new Color(0.7f, 0.7f, 0.76f)); Stretch(sub.rectTransform, 0, 20, 0, 270);
             }
 
-            // ---- Primary action ----
+            // ---- Primary action: Continue when a run is saved, otherwise Play ----
+            string saved = SaveSummary();
             var glow = Box(root, new Color(MenuGarnet.r, MenuGarnet.g, MenuGarnet.b, 0.5f), "PlayGlow"); glow.sprite = Tex.Glow; glow.raycastTarget = false;
             Place(glow.rectTransform, 0.5f, 0.49f, 760, 220);
             AddPulse(glow, 0.06f, 0.4f, 1.4f);
-            var play = Btn(root, null, new Color(0.12f, 0.08f, 0.1f, 1f), Do(() => page = Page.CharacterSelect));
-            Place((RectTransform)play.transform, 0.5f, 0.49f, 520, 96);
+            var play = Btn(root, null, new Color(0.12f, 0.08f, 0.1f, 1f), saved != null ? Do(ContinueRun) : Do(() => page = Page.CharacterSelect));
+            Place((RectTransform)play.transform, 0.5f, 0.49f, 520, saved != null ? 104 : 96);
             Frame(play.transform, MenuPewter, 2f);
             var inner = Box(play.transform, new Color(MenuGarnet.r, MenuGarnet.g, MenuGarnet.b, 0.35f), "Inner"); inner.sprite = Tex.Glow; inner.raycastTarget = false;
             Stretch(inner.rectTransform, 20, 6, 20, 6);
-            var pl = Label(play.transform, "<b>MAGLARO</b>", 42, new Color(0.95f, 0.94f, 0.96f));
+            var pl = Label(play.transform, saved != null
+                ? "<b>IPAGPATULOY</b>\n<size=17><color=#b9b8c2>" + saved + "</color></size>"
+                : "<b>MAGLARO</b>", saved != null ? 36 : 42, new Color(0.95f, 0.94f, 0.96f));
             Stretch(pl.rectTransform); Glowing(pl, new Color(0, 0, 0, 0.9f));
             var pIcon = Icon(play.transform, Icons.Play, MenuPewter, 26).rectTransform;
             pIcon.anchorMin = pIcon.anchorMax = new Vector2(0, 0.5f); pIcon.anchoredPosition = new Vector2(54, 0);
             var key = Label(play.transform, "Enter", 16, new Color(0.7f, 0.7f, 0.76f, 0.7f), TextAnchor.MiddleRight);
             Stretch(key.rectTransform, 0, 0, 22, 0);
-            Tip(play, "<b>Bagong takbo</b>\nPick a character and descend.");
+            Tip(play, saved != null ? "<b>Ipagpatuloy ang takbo</b>\nPick up your saved run where you left it." : "<b>Bagong takbo</b>\nPick a character and descend.");
 
-            string record = Legacy.Runs > 0
-                ? "Takbo " + Legacy.Runs + "   ·   Panalo " + Legacy.Wins + "   ·   Pinakamataas na Act " + Legacy.Best
-                : "Unang takbo? Basahin ang <b>Paano Maglaro</b> sa ibaba.";
-            var info = Label(root, record, 19, new Color(0.72f, 0.72f, 0.76f, 0.75f));
-            Place(info.rectTransform, 0.5f, 0.41f, 1000, 30);
+            if (saved != null)
+            {
+                var fresh = Btn(root, null, new Color(0.08f, 0.07f, 0.09f, 0.9f), Do(() => confirmNewRun = true));
+                Place((RectTransform)fresh.transform, 0.5f, 0.405f, 300, 50);
+                Frame(fresh.transform, MenuPewterDim, 1);
+                var fl = Label(fresh.transform, "Bagong Takbo", 21, TextDim); Stretch(fl.rectTransform);
+                Tip(fresh, "Start a new run. Your saved run will be lost.");
+            }
+            else
+            {
+                string record = Legacy.Runs > 0
+                    ? "Takbo " + Legacy.Runs + "   ·   Panalo " + Legacy.Wins + "   ·   Pinakamataas na Act " + Legacy.Best
+                    : "Unang takbo? Basahin ang <b>Paano Maglaro</b> sa ibaba.";
+                var info = Label(root, record, 19, new Color(0.72f, 0.72f, 0.76f, 0.75f));
+                Place(info.rectTransform, 0.5f, 0.41f, 1000, 30);
+            }
 
             // ---- Destinations ----
             var line = Box(root, MenuPewterDim, "Rule"); line.raycastTarget = false;
@@ -136,6 +150,21 @@ namespace Tapik.UI
             var ql = Label(quit.transform, "Umalis", 21, TextDim, TextAnchor.MiddleLeft); Stretch(ql.rectTransform, 52, 0, 8, 0);
             var ver = Label(root, "v" + Application.version, 15, new Color(1, 1, 1, 0.25f));
             Place(ver.rectTransform, 0.5f, 0, 300, 30, 0, 22);
+
+            if (confirmNewRun)
+            {
+                var dim = Box(root, new Color(0.01f, 0.01f, 0.02f, 0.85f), "Confirm"); Stretch(dim.rectTransform);
+                var panel = RBox(dim.transform, new Color(0.07f, 0.06f, 0.09f, 0.98f), "Panel", 1.2f);
+                Place(panel.rectTransform, 0.5f, 0.5f, 640, 380);
+                Frame(panel.transform, MenuPewterDim, 1.5f);
+                var col = VCol(panel.transform, 16, TextAnchor.MiddleCenter, 30); Stretch((RectTransform)col.transform);
+                Size(Title(col.transform, "Bagong Takbo?", 44), 560, 64);
+                Size(Label(col.transform, "Mabubura ang naka-save na takbo:\n<color=#c9c8d2>" + saved + "</color>", 22, TextDim), 560, 70);
+                var yes = MenuButton(col.transform, "OO, MAGSIMULA", Do(() => { DeleteSave(); confirmNewRun = false; page = Page.CharacterSelect; }));
+                Size(yes, 460, 66);
+                var no = MenuButton(col.transform, "HINDI", Do(() => confirmNewRun = false));
+                Size(no, 460, 66);
+            }
         }
 
         /// <summary>A main-menu destination: icon over a two-line label, pewter frame that brightens on hover.</summary>

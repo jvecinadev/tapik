@@ -161,6 +161,7 @@ namespace Tapik.UI
         void Update()
         {
             IntroInput();
+            SaveWatch();
             AudioWatch();
             WatchUpgrades();
             UpdateFx();
@@ -222,7 +223,13 @@ namespace Tapik.UI
             if (run == null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && page != Page.MainMenu) { page = Page.MainMenu; Refresh(); }
-                else if (page == Page.MainMenu && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) { TapikAudio.Play("click"); page = Page.CharacterSelect; Refresh(); }
+                else if (page == Page.MainMenu && !confirmNewRun && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+                {
+                    TapikAudio.Play("click");
+                    if (HasSave) ContinueRun(); else page = Page.CharacterSelect;
+                    Refresh();
+                }
+                else if (confirmNewRun && kb.escapeKey.wasPressedThisFrame) { confirmNewRun = false; Refresh(); }
                 return;
             }
             if (busy) return;
