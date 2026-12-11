@@ -118,10 +118,10 @@ TextureImporter:
       name: A10
       rect:
         serializedVersion: 2
-        x: 59
-        y: 2330
-        width: 755
-        height: 1062
+        x: 134
+        y: 2745
+        width: 625
+        height: 495
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -140,10 +140,10 @@ TextureImporter:
       name: A11
       rect:
         serializedVersion: 2
-        x: 867
-        y: 2339
-        width: 749
-        height: 1049
+        x: 925
+        y: 2725
+        width: 645
+        height: 525
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -162,10 +162,10 @@ TextureImporter:
       name: A12
       rect:
         serializedVersion: 2
-        x: 1658
-        y: 2336
-        width: 759
-        height: 1050
+        x: 1742
+        y: 2740
+        width: 614
+        height: 500
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -184,10 +184,10 @@ TextureImporter:
       name: A13
       rect:
         serializedVersion: 2
-        x: 60
-        y: 1204
-        width: 751
-        height: 1050
+        x: 129
+        y: 1616
+        width: 630
+        height: 494
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -206,10 +206,10 @@ TextureImporter:
       name: A14
       rect:
         serializedVersion: 2
-        x: 871
-        y: 1189
-        width: 764
-        height: 1065
+        x: 946
+        y: 1606
+        width: 624
+        height: 504
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -228,10 +228,10 @@ TextureImporter:
       name: U11
       rect:
         serializedVersion: 2
-        x: 1666
-        y: 1194
-        width: 763
-        height: 1055
+        x: 1742
+        y: 1621
+        width: 635
+        height: 510
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -250,10 +250,10 @@ TextureImporter:
       name: U04
       rect:
         serializedVersion: 2
-        x: 64
-        y: 69
-        width: 748
-        height: 1054
+        x: 129
+        y: 487
+        width: 635
+        height: 510
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -272,10 +272,10 @@ TextureImporter:
       name: U03
       rect:
         serializedVersion: 2
-        x: 875
-        y: 66
-        width: 740
-        height: 1054
+        x: 941
+        y: 487
+        width: 629
+        height: 520
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -294,10 +294,10 @@ TextureImporter:
       name: U02
       rect:
         serializedVersion: 2
-        x: 1669
-        y: 75
-        width: 750
-        height: 1045
+        x: 1732
+        y: 487
+        width: 645
+        height: 510
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
