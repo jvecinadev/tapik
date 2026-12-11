@@ -18,7 +18,7 @@ PlayerSettings:
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b: 0.1254902, a: 1}
   m_ShowUnitySplashScreen: 1
-  m_ShowUnitySplashLogo: 1
+  m_ShowUnitySplashLogo: 0
   m_SplashScreenOverlayOpacity: 1
   m_SplashScreenAnimation: 1
   m_SplashScreenLogoStyle: 1
@@ -39,7 +39,9 @@ PlayerSettings:
     y: 0
     width: 1
     height: 1
-  m_SplashScreenLogos: []
+  m_SplashScreenLogos:
+  - logo: {fileID: 0}
+    duration: 2
   m_VirtualRealitySplashScreen: {fileID: 0}
   defaultScreenWidth: 1920
   defaultScreenHeight: 1080
@@ -303,39 +305,51 @@ PlayerSettings:
   - m_BuildTarget: 
     m_Icons:
     - serializedVersion: 2
-      m_Icon: {fileID: 2800000, guid: 597643028d08d6e4a8df17b3ac33b951, type: 3}
+      m_Icon: {fileID: 2800000, guid: 72182b0296035d146b66d0e085cfa6d6, type: 3}
       m_Width: 128
       m_Height: 128
       m_Kind: 0
   m_BuildTargetPlatformIcons:
   - m_BuildTarget: Android
     m_Icons:
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
-    - m_Textures: []
+    - m_Textures:
+      - {fileID: 2800000, guid: 595336900aa1c3141a1d8209068ad138, type: 3}
+      - {fileID: 2800000, guid: aee5966e623a0c2419d39a1c8e0cd3b1, type: 3}
       m_Width: 81
       m_Height: 81
       m_Kind: 2
