@@ -13,7 +13,7 @@ namespace Tapik.UI
 {
     public partial class TapikGame
     {
-        enum Page { MainMenu, CharacterSelect, CardBook, Help }
+        enum Page { MainMenu, CharacterSelect, CardBook, Help, Settings }
         Page page = Page.MainMenu;
 
         // Card Book state
@@ -33,6 +33,7 @@ namespace Tapik.UI
             {
                 case Page.CardBook: BuildCardBook(); break;
                 case Page.Help: BuildHelp(() => page = Page.MainMenu); break;
+                case Page.Settings: BuildSettings(() => page = Page.MainMenu); break;
                 case Page.CharacterSelect:
                     Backdrop(root, 0.55f);
                     BuildTitle();
@@ -66,7 +67,8 @@ namespace Tapik.UI
             Anchor(tag.rectTransform, 0, 0.52f, 1, 0.57f);
 
             var col = VCol(root, 18, TextAnchor.UpperCenter);
-            Anchor((RectTransform)col.transform, 0.35f, 0.04f, 0.65f, 0.5f);
+            Anchor((RectTransform)col.transform, 0.35f, 0.02f, 0.65f, 0.51f);
+            col.spacing = 14;
             MenuButton(col.transform, "MAGLARO", Do(() => page = Page.CharacterSelect));
             MenuButton(col.transform, "AKLAT NG BARAHA", Do(() => { page = Page.CardBook; bookScrollPos = 1f; }));
             var help = MenuButton(col.transform, "PAANO MAGLARO", Do(() => { page = Page.Help; helpTab = 0; }));
@@ -77,6 +79,7 @@ namespace Tapik.UI
                 var bl = Label(badge.transform, "<b>BAGO</b>", 16, Color.white); Stretch(bl.rectTransform);
                 AddPulse(badge, 0.06f, 0f, 3f);
             }
+            MenuButton(col.transform, "MGA SETTING", Do(() => page = Page.Settings));
             MenuButton(col.transform, "UMALIS", Quit);
         }
 

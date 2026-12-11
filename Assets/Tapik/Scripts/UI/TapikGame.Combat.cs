@@ -289,20 +289,21 @@ namespace Tapik.UI
             var c = run.Combat;
             selectedPotion = -1;
             int qi = plan.FindIndex(p => p.Card == k);
-            if (qi >= 0) { plan.RemoveAt(qi); if (selectedCard == k) selectedCard = null; return; }
-            if (selectedCard == k) { selectedCard = null; return; }
+            if (qi >= 0) { plan.RemoveAt(qi); if (selectedCard == k) selectedCard = null; TapikAudio.Play("card_flip", 0.85f); return; }
+            if (selectedCard == k) { selectedCard = null; TapikAudio.Play("card_flip", 0.85f); return; }
             string why;
             if (!CanQueue(k, out why)) { Toast(why); return; }
-            if (k.Def.Target == TargetMode.Enemy && c.Alive.Count() > 1) { selectedCard = k; return; }
+            if (k.Def.Target == TargetMode.Enemy && c.Alive.Count() > 1) { selectedCard = k; TapikAudio.Play("card_flip", 1.15f); return; }
             selectedCard = null;
             plan.Add(new Planned { Card = k, Target = k.Def.Target == TargetMode.Enemy ? c.Alive.FirstOrDefault() : null });
+            TapikAudio.Play("card_play", 1f + plan.Count * 0.04f);
         }
 
         void ClickEnemy(Enemy e)
         {
             if (resolving) return;
             if (selectedPotion >= 0) { int slot = selectedPotion; selectedPotion = -1; StartUsePotion(slot, e); return; }
-            if (selectedCard != null) { plan.Add(new Planned { Card = selectedCard, Target = e }); selectedCard = null; }
+            if (selectedCard != null) { plan.Add(new Planned { Card = selectedCard, Target = e }); selectedCard = null; TapikAudio.Play("card_play", 1f + plan.Count * 0.04f); }
         }
 
         void UnqueueLast() { if (!resolving && plan.Count > 0) plan.RemoveAt(plan.Count - 1); }
@@ -356,7 +357,7 @@ namespace Tapik.UI
 
         public void SetHover(CardMotion m, bool on)
         {
-            if (on) Hovered = m;
+            if (on) { if (Hovered != m) TapikAudio.Play("hover", 1.25f, 0.8f); Hovered = m; }
             else if (Hovered == m) Hovered = null;
             Layout();
         }
@@ -372,6 +373,7 @@ namespace Tapik.UI
         public float Rot, Scale = 1, CurScale = 1;
         public float Flip = 1;          // 0 = showing the back, 1 = face up
         public float Delay;             // wait before flying in (staggered dealing)
+        bool dealSound;
         public bool Lifted, Selected;
         RectTransform rt;
 
@@ -384,6 +386,7 @@ namespace Tapik.UI
         {
             float dt = Time.unscaledDeltaTime;
             if (Delay > 0) { Delay -= dt; Apply(); return; }
+            if (!dealSound) { dealSound = true; if (Flip < 1) TapikAudio.Play("card_draw", 1f + UnityEngine.Random.Range(-0.05f, 0.08f), 0.8f); }
             float k = 1 - Mathf.Exp(-13f * dt);
             rt.anchoredPosition = Vector2.Lerp(rt.anchoredPosition, Pos, k);
             float z = Mathf.LerpAngle(rt.localEulerAngles.z, Rot, k);

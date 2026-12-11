@@ -46,6 +46,7 @@ namespace Tapik.UI
             Instance = this;
             DontDestroyOnLoad(gameObject);
             SetupScene();
+            TapikAudio.Ensure(gameObject);
             Refresh();
         }
 

@@ -169,6 +169,7 @@ namespace Tapik.UI
         {
             if (pausePage == "book") { BuildCardBook(() => pausePage = "menu"); return; }
             if (pausePage == "help") { BuildHelp(() => pausePage = "menu"); return; }
+            if (pausePage == "settings") { BuildSettings(() => pausePage = "menu"); return; }
 
             var dim = Box(root, new Color(0.02f, 0.01f, 0.04f, 0.82f), "Pause");
             Stretch(dim.rectTransform);
@@ -196,7 +197,7 @@ namespace Tapik.UI
                 return;
             }
 
-            prt.sizeDelta = new Vector2(640, 690);
+            prt.sizeDelta = new Vector2(640, 780);
             var head = Title(col.transform, "N A K A H I N T O", 50);
             Size(head, 560, 76);
             Size(Label(col.transform, run.Character.Name + "  ·  " + ActName(run.Act), 22, TextDim), 560, 34);
@@ -204,6 +205,7 @@ namespace Tapik.UI
             PauseButton(col.transform, Icons.Play, "ITULOY", Do(() => paused = false));
             PauseButton(col.transform, Icons.Book, "AKLAT NG BARAHA", Do(() => { pausePage = "book"; bookScrollPos = 1f; }));
             PauseButton(col.transform, null, "PAANO MAGLARO", Do(() => { pausePage = "help"; helpTab = 0; }));
+            PauseButton(col.transform, Icons.Ring, "MGA SETTING", Do(() => pausePage = "settings"));
             PauseButton(col.transform, Icons.Door, "BUMALIK SA MENU", Do(() => pausePage = "confirm"));
             PauseButton(col.transform, Icons.Cross, "UMALIS SA LARO", Quit, true);
         }

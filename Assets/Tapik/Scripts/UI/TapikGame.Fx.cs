@@ -160,6 +160,12 @@ namespace Tapik.UI
 
         void Update()
         {
+            AudioWatch();
+            UpdateFx();
+        }
+
+        void UpdateFx()
+        {
             float t = Time.unscaledTime;
             foreach (var d in drifts)
             {
@@ -209,7 +215,7 @@ namespace Tapik.UI
 #if ENABLE_INPUT_SYSTEM
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
-            if (kb.f11Key.wasPressedThisFrame) UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen;
+            if (kb.f11Key.wasPressedThisFrame) { UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen; wantFullscreen = UnityEngine.Screen.fullScreen ? 0 : 1; }
             if (run == null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && page != Page.MainMenu) { page = Page.MainMenu; Refresh(); }
@@ -277,7 +283,8 @@ namespace Tapik.UI
         {
             int start = -1;
             bool zoom = false;
-            if (baseKey != lastBaseKey) { start = from; zoom = !baseKey.StartsWith("Combat"); }
+            UpdateMood();
+            if (baseKey != lastBaseKey) { ScreenCue(baseKey); start = from; zoom = !baseKey.StartsWith("Combat"); }
             else if (overlayKey != lastOverlayKey && overlayKey != "") start = overlayFrom;
             lastBaseKey = baseKey; lastOverlayKey = overlayKey;
             if (start < 0) return;
@@ -324,7 +331,7 @@ namespace Tapik.UI
             button = GetComponent<Button>();
         }
 
-        public void OnPointerEnter(PointerEventData e) { over = true; }
+        public void OnPointerEnter(PointerEventData e) { over = true; if (button == null || button.interactable) TapikAudio.Play("hover"); }
         public void OnPointerExit(PointerEventData e) { over = false; down = false; }
         public void OnPointerDown(PointerEventData e) { down = true; }
         public void OnPointerUp(PointerEventData e) { down = false; }

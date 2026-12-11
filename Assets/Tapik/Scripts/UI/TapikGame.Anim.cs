@@ -37,7 +37,7 @@ namespace Tapik.UI
             var c = run.Combat;
             var before = new HashSet<CardInstance>(c.Hand);
             var queue = plan.ToList();
-            if (queue.Count > 0) yield return Banner("Lumaban!", Gold, 0.3f);
+            if (queue.Count > 0) { TapikAudio.Play("turn", 1.26f); yield return Banner("Lumaban!", Gold, 0.3f); }
 
             foreach (var pl in queue)
             {
@@ -94,6 +94,7 @@ namespace Tapik.UI
 
             Vector3 dest;
             var aliveViews = c.Alive.Select(e => ViewOf(e)).Where(v => v != null).ToList();
+            TapikAudio.Play("card_draw", 0.8f);
             if (tv != null) dest = Center(tv.Act);
             else if (attack && aliveViews.Count > 0) dest = aliveViews.Select(v => Center(v.Act)).Aggregate((a, b) => a + b) / aliveViews.Count;
             else dest = pv != null ? Center(pv.Act) : root.position;
@@ -125,6 +126,7 @@ namespace Tapik.UI
                 RectTransform rt;
                 if (cardViews.TryGetValue(k, out rt) && rt != null) StartCoroutine(Discard(rt, i++ * 0.05f));
             }
+            TapikAudio.Play("enemy_turn");
             yield return Banner("Turno ng Kaaway", new Color(1f, 0.45f, 0.38f), 0.7f);
             c.Events.Clear();
             run.EndTurn();
@@ -132,7 +134,7 @@ namespace Tapik.UI
             bool stillFighting = run.Screen == Tapik.Core.Screen.Combat && run.Combat != null && !run.Combat.Over;
             resolving = false;
             FinishAnimation();
-            if (stillFighting) StartCoroutine(Banner("Iyong Turno", Gold, 0.6f));
+            if (stillFighting) { TapikAudio.Play("turn"); StartCoroutine(Banner("Iyong Turno", Gold, 0.6f)); }
         }
 
         IEnumerator Then(IEnumerator first, Action after) { yield return first; after(); }
@@ -191,6 +193,7 @@ namespace Tapik.UI
                     case CombatEventKind.Attack:
                         var atk = ViewOf(ev.Actor);
                         var e2 = ev;
+                        TapikAudio.Play("swing", atk != null && atk.Fig != null && ev.Actor is Enemy ? 0.85f : 1.05f);
                         if (atk != null && tv != null) yield return Lunge(atk.Act, Center(tv.Act), () => Impact(ViewOf(e2.Target), e2, true), false);
                         else Impact(tv, ev, true);
                         yield return Wait(0.12f);
@@ -202,11 +205,13 @@ namespace Tapik.UI
                         break;
 
                     case CombatEventKind.Block:
+                        TapikAudio.Play("block");
                         if (tv != null) { ShieldBurst(tv); SpawnFloater(tv.Fig, "+" + ev.Amount, BlockCol, 70); }
                         yield return Wait(0.2f);
                         break;
 
                     case CombatEventKind.Heal:
+                        TapikAudio.Play("heal");
                         if (tv != null) { Burst(tv.Act, new Color(0.4f, 1f, 0.5f, 0.7f), 1.6f, 0.45f); SpawnFloater(tv.Fig, "+" + ev.Amount, Good); }
                         yield return Wait(0.18f);
                         break;
@@ -215,6 +220,7 @@ namespace Tapik.UI
                         if (tv != null)
                         {
                             bool bad = StatusInfo.IsDebuff(ev.Status);
+                            TapikAudio.Play(bad ? "debuff" : "buff");
                             Color sc = bad ? new Color(0.75f, 0.45f, 1f) : new Color(0.45f, 1f, 0.55f);
                             Burst(tv.Act, new Color(sc.r, sc.g, sc.b, 0.55f), 1.3f, 0.4f);
                             RingWave(tv.Act, sc);
@@ -224,11 +230,13 @@ namespace Tapik.UI
                         break;
 
                     case CombatEventKind.Death:
+                        TapikAudio.Play("death");
                         if (tv != null) StartCoroutine(Dissolve(tv));
                         yield return Wait(0.35f);
                         break;
 
                     case CombatEventKind.Summon:
+                        TapikAudio.Play("summon");
                         yield return Wait(0.2f);
                         break;
                 }
@@ -241,6 +249,8 @@ namespace Tapik.UI
         {
             if (v == null) return;
             bool onPlayer = ev.Target == run.Player;
+            if (ev.Amount > 0) TapikAudio.Play(ev.Amount >= 15 ? "hit_heavy" : "hit", onPlayer ? 0.9f : 1f);
+            else if (ev.Blocked > 0) TapikAudio.Play("block", 1.1f);
             if (ev.Amount > 0)
             {
                 if (slash) Slash(v.Act, onPlayer ? new Color(1f, 0.35f, 0.25f) : new Color(1f, 0.95f, 0.8f));
