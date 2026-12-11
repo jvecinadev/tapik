@@ -70,11 +70,11 @@ namespace Tapik.UI
             // ---- Logo ----
             var logo = Logo();
             var logoHold = MakeRect("Logo", root);
-            Place(logoHold, 0.5f, 0.69f, 1040, 520);
+            Place(logoHold, 0.5f, 0.7f, 820, 615);
             if (logo != null)
             {
-                var li = Icon(logoHold, logo, Color.white, 1040);
-                li.rectTransform.sizeDelta = new Vector2(1040, 520);
+                var li = Icon(logoHold, logo, Color.white, 820);
+                li.rectTransform.sizeDelta = new Vector2(820, 615);
                 li.preserveAspect = true;
                 AddDrift(li.rectTransform, null, new Vector2(0, 5), 0.35f, 0, 0);
             }
