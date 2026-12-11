@@ -1,0 +1,743 @@
+fileFormatVersion: 2
+guid: ad317f1572d5ddf4b999f0f55cac5d9d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2297151986710379796
+    second: tapik_intro_0
+  - first:
+      213: -7653451949596189051
+    second: tapik_intro_1
+  - first:
+      213: -7418802084443009270
+    second: tapik_intro_2
+  - first:
+      213: 1061793626796193205
+    second: tapik_intro_3
+  - first:
+      213: 7873611274468617109
+    second: tapik_intro_4
+  - first:
+      213: 1345153216157509534
+    second: tapik_intro_5
+  - first:
+      213: -163000934533800129
+    second: tapik_intro_6
+  - first:
+      213: 1347028821615578493
+    second: tapik_intro_7
+  - first:
+      213: -3827083378953010208
+    second: tapik_intro_8
+  - first:
+      213: 6532743959847532068
+    second: tapik_intro_9
+  - first:
+      213: 4581329091046345269
+    second: tapik_intro_10
+  - first:
+      213: -2628711239333913083
+    second: tapik_intro_11
+  - first:
+      213: 8617864210246001472
+    second: tapik_intro_12
+  - first:
+      213: -3385497654092731888
+    second: tapik_intro_13
+  - first:
+      213: -6027277727383607991
+    second: tapik_intro_14
+  - first:
+      213: -5342072430301865366
+    second: tapik_intro_15
+  - first:
+      213: 8291091156527853419
+    second: tapik_intro_16
+  - first:
+      213: -2490764779529574844
+    second: tapik_intro_17
+  - first:
+      213: -6454627619892080938
+    second: tapik_intro_18
+  - first:
+      213: 548540441894769432
+    second: tapik_intro_19
+  - first:
+      213: 7545096196501017704
+    second: tapik_intro_20
+  - first:
+      213: 2313576282399119410
+    second: tapik_intro_21
+  - first:
+      213: 2475352991853145877
+    second: tapik_intro_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: tapik_intro_0
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 887
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41d74f2af8f11ef10800000000000000
+      internalID: 2297151986710379796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_1
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 203
+        width: 876
+        height: 988
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58e5cc6600a79c590800000000000000
+      internalID: -7653451949596189051
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_2
+      rect:
+        serializedVersion: 2
+        x: 366
+        y: 872
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0fc8d98fce1b0990800000000000000
+      internalID: -7418802084443009270
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_3
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 646
+        width: 49
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b5f5fd8daf3cbe00800000000000000
+      internalID: 1061793626796193205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_4
+      rect:
+        serializedVersion: 2
+        x: 1197
+        y: 591
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59b663aecbfa44d60800000000000000
+      internalID: 7873611274468617109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_5
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 167
+        width: 160
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e97ea8129b1faa210800000000000000
+      internalID: 1345153216157509534
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_6
+      rect:
+        serializedVersion: 2
+        x: 497
+        y: 160
+        width: 27
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3f5e0f7387ecbdf0800000000000000
+      internalID: -163000934533800129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_7
+      rect:
+        serializedVersion: 2
+        x: 531
+        y: 160
+        width: 33
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7d0c9e839b91b210800000000000000
+      internalID: 1347028821615578493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_8
+      rect:
+        serializedVersion: 2
+        x: 572
+        y: 160
+        width: 24
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e344bf81f773eac0800000000000000
+      internalID: -3827083378953010208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_9
+      rect:
+        serializedVersion: 2
+        x: 604
+        y: 160
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4267a4ff408f8aa50800000000000000
+      internalID: 6532743959847532068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_10
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 160
+        width: 31
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53a0bfe0986249f30800000000000000
+      internalID: 4581329091046345269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_11
+      rect:
+        serializedVersion: 2
+        x: 678
+        y: 159
+        width: 38
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50edc6a2e01f48bd0800000000000000
+      internalID: -2628711239333913083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_12
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 159
+        width: 35
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 043e34ef6ddc89770800000000000000
+      internalID: 8617864210246001472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_13
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 160
+        width: 31
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01a62eb12db4401d0800000000000000
+      internalID: -3385497654092731888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_14
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 160
+        width: 33
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9452da047deca5ca0800000000000000
+      internalID: -6027277727383607991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_15
+      rect:
+        serializedVersion: 2
+        x: 859
+        y: 160
+        width: 34
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6a137b9d652dd5b0800000000000000
+      internalID: -5342072430301865366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_16
+      rect:
+        serializedVersion: 2
+        x: 901
+        y: 160
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6fa9319a7fdf0370800000000000000
+      internalID: 8291091156527853419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_17
+      rect:
+        serializedVersion: 2
+        x: 923
+        y: 160
+        width: 25
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 446e51131a60f6dd0800000000000000
+      internalID: -2490764779529574844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_18
+      rect:
+        serializedVersion: 2
+        x: 955
+        y: 160
+        width: 15
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6de48e6b06e8c66a0800000000000000
+      internalID: -6454627619892080938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_19
+      rect:
+        serializedVersion: 2
+        x: 978
+        y: 160
+        width: 39
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 813d21820aecc9700800000000000000
+      internalID: 548540441894769432
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_20
+      rect:
+        serializedVersion: 2
+        x: 1025
+        y: 160
+        width: 33
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 864189cd30195b860800000000000000
+      internalID: 7545096196501017704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_21
+      rect:
+        serializedVersion: 2
+        x: 1065
+        y: 159
+        width: 38
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2381b29fe597b1020800000000000000
+      internalID: 2313576282399119410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: tapik_intro_22
+      rect:
+        serializedVersion: 2
+        x: 1118
+        y: 167
+        width: 160
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51f6b1d5e683a5220800000000000000
+      internalID: 2475352991853145877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      tapik_intro_0: 2297151986710379796
+      tapik_intro_1: -7653451949596189051
+      tapik_intro_10: 4581329091046345269
+      tapik_intro_11: -2628711239333913083
+      tapik_intro_12: 8617864210246001472
+      tapik_intro_13: -3385497654092731888
+      tapik_intro_14: -6027277727383607991
+      tapik_intro_15: -5342072430301865366
+      tapik_intro_16: 8291091156527853419
+      tapik_intro_17: -2490764779529574844
+      tapik_intro_18: -6454627619892080938
+      tapik_intro_19: 548540441894769432
+      tapik_intro_2: -7418802084443009270
+      tapik_intro_20: 7545096196501017704
+      tapik_intro_21: 2313576282399119410
+      tapik_intro_22: 2475352991853145877
+      tapik_intro_3: 1061793626796193205
+      tapik_intro_4: 7873611274468617109
+      tapik_intro_5: 1345153216157509534
+      tapik_intro_6: -163000934533800129
+      tapik_intro_7: 1347028821615578493
+      tapik_intro_8: -3827083378953010208
+      tapik_intro_9: 6532743959847532068
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -160,6 +160,7 @@ namespace Tapik.UI
 
         void Update()
         {
+            IntroInput();
             AudioWatch();
             WatchUpgrades();
             UpdateFx();
@@ -217,6 +218,7 @@ namespace Tapik.UI
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
             if (kb.f11Key.wasPressedThisFrame) { UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen; wantFullscreen = UnityEngine.Screen.fullScreen ? 0 : 1; }
+            if (introPlaying) return;
             if (run == null)
             {
                 if (kb.escapeKey.wasPressedThisFrame && page != Page.MainMenu) { page = Page.MainMenu; Refresh(); }

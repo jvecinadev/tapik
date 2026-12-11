@@ -554,6 +554,7 @@ public static class MambaLogo
         Logo(p, Path.Combine(outDir, "tapik_logo_hero_bg.png"), 2400, true);
         Icon(p, Path.Combine(outDir, "tapik_icon_hero.png"), 1024);
         TitleOnly(Path.Combine(root, @"Assets\Resources\Branding\tapik_title.png"), 1400);
+        Logo(p, Path.Combine(root, @"Assets\Resources\Branding\tapik_intro.png"), 1600, false);   // the intro's logo reveal
         p.Dispose();
         return outDir;
     }

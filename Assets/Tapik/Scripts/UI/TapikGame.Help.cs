@@ -123,7 +123,7 @@ namespace Tapik.UI
             HRowItem(p, "Mga Baraha", "After each fight, add one of three cards to your deck, or skip. A small, focused deck draws your best cards more often.", r => MiniCardFan(r, 56));
             HRowItem(p, "Relics", "Permanent charms that change the rules in your favour. Elites and Bosses drop them.", HIcon(Icons.Relic("agimat"), Color.white));
             HRowItem(p, "Potions", "One-use items. Click one in the top bar during a fight to drink or throw it.", HIcon(Icons.Potion("salabat"), Color.white));
-            HRowItem(p, "Barya", "Coins from fights, events and chests. Win a fight without losing HP for a Walang Galos bonus, or skip a card reward for a few coins. Spend them at the Ermitanyo (one item is always half price), on Hasa upgrades, and in events.", HIcon(Icons.Thing("coin"), Color.white));
+            HRowItem(p, "Barya", "Coins from fights, events and chests. Win a fight without losing HP for a Walang Galos bonus, or skip a card reward for a few coins. Spend them at the Ermitanyo (one item is always half price), on Hasa upgrades, and in events. The last fire before every boss always has the hermit's stall. Barya left when the run ends becomes Kaluluwa (1 per 25), but spending it is worth more.", HIcon(Icons.Thing("coin"), Color.white));
             HRowItem(p, "Kaluluwa at Pamana", "Every run, won or lost, banks Kaluluwa. Spend it on the Pamana page in the main menu for permanent starting bonuses.", HIcon(Icons.Thing("kaluluwa"), Color.white));
         }
 

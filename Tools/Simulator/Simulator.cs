@@ -16,6 +16,7 @@ static class Sim
         var wins = new Dictionary<string, int>(); var acts = new Dictionary<string, List<int>>();
         var deaths = new Dictionary<string, int>();
         int crashes = 0;
+        var econGained = new List<int>(); var econSpent = new List<int>(); var econLeft = new List<int>(); var econShops = new List<int>(); var econActs = new List<int>();
         for (int i = 0; i < runs; i++)
         {
             var ch = CharacterDB.All[i % CharacterDB.All.Count];
@@ -23,12 +24,16 @@ static class Sim
             try
             {
                 run.Start(ch, i % 6 == 5 ? 5 : 0, 1000 + i);
-                int steps = 0;
+                int steps = 0, prevB = run.Barya, gained = 0, spent = 0, shops = 0; Screen prevS = run.Screen;
                 while (run.Screen != Screen.GameOver && run.Screen != Screen.Victory)
                 {
                     if (++steps > 20000) throw new Exception("Run stuck on " + run.Screen);
                     Step(run);
+                    int d = run.Barya - prevB; if (d > 0) gained += d; else spent -= d; prevB = run.Barya;
+                    if (run.Screen == Screen.Merchant && prevS != Screen.Merchant) shops++;
+                    prevS = run.Screen;
                 }
+                econGained.Add(gained); econSpent.Add(spent); econLeft.Add(run.Barya); econShops.Add(shops); econActs.Add(run.Act);
                 if (!wins.ContainsKey(ch.Id)) { wins[ch.Id] = 0; acts[ch.Id] = new List<int>(); }
                 if (run.Screen == Screen.Victory) wins[ch.Id]++;
                 acts[ch.Id].Add(run.Act);
@@ -47,6 +52,8 @@ static class Sim
         Console.WriteLine("Runs: " + runs + "  crashes: " + crashes);
         foreach (var k in wins.Keys)
             Console.WriteLine(string.Format("{0,-12} wins {1,3}  avg act reached {2:0.00}", k, wins[k], acts[k].Average()));
+        Console.WriteLine(string.Format("Barya per run: earned {0:0} (plus 99 at start), spent {1:0} ({2:0}%), left at the end {3:0}; merchants visited {4:0.0}; runs with no merchant {5:0}%",
+            econGained.Average(), econSpent.Average(), 100.0 * econSpent.Sum() / Math.Max(1, econGained.Sum() + 99.0 * econGained.Count), econLeft.Average(), econShops.Average(), 100.0 * econShops.Count(s => s == 0) / econShops.Count));
         Console.WriteLine("Top killers: " + string.Join(", ", deaths.OrderByDescending(kv => kv.Value).Take(8).Select(kv => kv.Key + "=" + kv.Value).ToArray()));
         return crashes == 0 ? 0 : 1;
     }
@@ -101,6 +108,7 @@ static class Sim
                 run.LeaveRewards();
                 break;
             case Screen.Rest:
+                if (run.CampShopAvailable && bot.Chance(0.85)) { run.VisitCampShop(); break; }
                 if (run.Player.Hp < run.Player.MaxHp * 0.6 || !run.Deck.Any(d => d.CanUpgrade)) run.RestHeal(); else run.RestUpgrade();
                 break;
             case Screen.Merchant:
@@ -112,7 +120,10 @@ static class Sim
                     else run.ReturnToMap();
                     break;
                 }
-            case Screen.Treasure: run.OpenChest(); run.ReturnToMap(); break;
+            case Screen.Treasure:
+                run.OpenChest();
+                if (run.CanOpenLocked && bot.Chance(0.6)) run.OpenLockedChest();
+                run.ReturnToMap(); break;
             case Screen.Sanctuary:
                 if (run.CurrentIsHomeSanctuary || bot.Chance(0.3)) run.SanctuaryAccept(); else run.ReturnToMap();
                 break;

@@ -72,7 +72,7 @@ namespace Tapik.UI
                 hpText.text = "<b>" + Mathf.Max(0, p.Hp) + "/" + p.MaxHp + "</b>";
                 fillRt.anchorMax = new Vector2(Mathf.Clamp01((float)p.Hp / Mathf.Max(1, p.MaxHp)), 1);
             };
-            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant), on Hasa upgrades and in events.", 132);
+            var by = Stat(row.transform, null, Gold, ((int)shownBarya).ToString(), "<b>Barya</b>\nCoins. Spend them at the Ermitanyo (merchant, and always at the last fire before each boss), on Hasa upgrades and in events. Whatever is left when the run ends becomes Kaluluwa, 1 per " + Run.BaryaPerSoul + ".", 132);
             BaryaCounter(by.GetComponentInChildren<Text>());
             Divider(row.transform);
 

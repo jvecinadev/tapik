@@ -12,6 +12,11 @@ namespace Tapik.UI
     {
         int wantFullscreen = -1;   // the fullscreen switch applies next frame, so the label follows the request
 
+        /// <summary>Music and studio credits, shown in Settings.</summary>
+        const string Credits =
+            "Musika: <i>No Witnesses</i> at <i>The Friendly Haunted House</i> ni <b>Zolvi</b>  ·  <i>Weirdo</i> ni <b>Zambolino</b>\n" +
+            "Musika sa laban, mga tunog at sining: orihinal, gawa ng <b>Schrodinger's Code</b>";
+
         void BuildSettings(Action onBack)
         {
             if (run == null) Backdrop(root, 0.5f);
@@ -21,7 +26,7 @@ namespace Tapik.UI
             var panel = RBox(dim.transform, new Color(0.07f, 0.05f, 0.1f, 0.97f), "Panel", 1.2f);
             var prt = panel.rectTransform; prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
             bool desktop = !Application.isMobilePlatform;
-            prt.sizeDelta = new Vector2(760, desktop ? 640 : 560);
+            prt.sizeDelta = new Vector2(760, desktop ? 800 : 720);
             Frame(panel.transform, GoldDim, 2);
 
             var col = VCol(panel.transform, 18, TextAnchor.UpperCenter, 36);
@@ -42,6 +47,10 @@ namespace Tapik.UI
             }
 
             var spacer = MakeRect("Spacer", col.transform); spacer.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1;
+            // Credits for the licensed music (keep in sync with the files in Assets/Tapik/Resources/Music).
+            var cl = Box(col.transform, new Color(1, 1, 1, 0.08f), "CreditsLine"); cl.raycastTarget = false; Size(cl, 560, 1);
+            Size(Label(col.transform, "<b>MGA KREDITO</b>", 18, Gold), 660, 24);
+            Size(Label(col.transform, Credits, 17, TextDim), 660, 92);
             var back = MenuButton(col.transform, "BUMALIK", Do(() => { PlayerPrefs.Save(); onBack(); }));
             Size(back, 560, 70);
         }
